@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Brněnské Chodidlo — Hex Mapa</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --blue: #4C72B0;
+      --orange: #DD8452;
+      --border: #e5e7eb;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #map { width: 100%; height: 100%; font-family: system-ui, -apple-system, sans-serif; color: var(--text); }
+
+    /* Horní lišta se statistikou */
+    .stats-pill {
+      position: fixed;
+      top: 12px;
+      left: 54px;
+      z-index: 1000;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      line-height: 1.3;
+    }
+    .stats-pill strong { color: var(--blue); }
+    .stats-sub { font-size: 11px; color: var(--muted); }
+
+    /* Plovoucí tlačítka vpravo */
+    .controls {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn.edit-on { background: var(--orange); color: #fff; border-color: var(--orange); }
+    .btn.hidden { display: none; }
+
+    /* Vyskakovací panely (Barvy / Přihlášení) */
+    .panel {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1100;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      width: min(340px, calc(100vw - 24px));
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+      display: none;
+    }
+    .panel.open { display: block; }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .close-x {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 2px 6px;
+    }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input[type="email"],
+    .field input[type="password"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .field input[type="range"] { width: 100%; accent-color: var(--blue); }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .preset-btn {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f9fafb;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--blue); }
+
+    .color-readout {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      background: #f3f4f6;
+      padding: 6px 8px;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+
+    /* Notifikace dole */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1200;
+      background: #111827;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 0.94; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="stats-pill">
+    <div>Prozkoumáno: <strong id="stat-count">0 / 0</strong> (<span id="stat-pct">0 %</span>)</div>
+    <div class="stats-sub" id="auth-status">Režim prohlížení</div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-gps" class="btn" title="Zobrazit mou polohu">📍 Poloha</button>
+    <button id="btn-fog" class="btn active" title="Přepnout režim mlhy">🌫️ Mlha</button>
+    <button id="btn-tracks" class="btn active" title="Zobrazit/skrýt trasy">〰️ Trasy (0)</button>
+    <button id="btn-style" class="btn" title="Ladění barev mlhy">🎨 Barvy</button>
+    <button id="btn-edit" class="btn hidden" title="Zapnout/vypnout klikání na hexy">✏️ Úpravy: VYP</button>
+    <button id="btn-gpx" class="btn hidden" title="Nahrát GPX trasu z Mapy.com">⬆️ + GPX</button>
+    <button id="btn-auth" class="btn" title="Přihlásit se pro úpravy">🔒 Přihlásit</button>
+    <input id="gpx-input" type="file" accept=".gpx" multiple style="display:none" />
+  </div>
+
+  <!-- Panel pro ladění barev a průhlednosti -->
+  <div id="panel-style" class="panel">
+    <div class="panel-header">
+      <span>Ladění mlhy (neprojité hexy)</span>
+      <button class="close-x" onclick="togglePanel('panel-style', false)">✕</button>
+    </div>
+    <div class="field">
+      <label>Rychlé předvolby</label>
+      <div class="row">
+        <button class="preset-btn" onclick="applyPreset('#ffffff', 0.62, '#4C72B0')">Bílá mlha</button>
+        <button class="preset-btn" onclick="applyPreset('#2b2d42', 0.34, '#4C72B0')">Šedý stín</button>
+        <button class="preset-btn" onclick="applyPreset('#4C72B0', 0.28, '#4C72B0')">Ocelová</button>
+      </div>
+    </div>
+    <div class="field row">
+      <label style="margin:0; flex:1;">Barva mlhy:</label>
+      <input id="inp-fog-color" type="color" value="#2b2d42" />
+      <label style="margin:0 0 0 8px;">Mřížka:</label>
+      <input id="inp-border-color" type="color" value="#4C72B0" />
+    </div>
+    <div class="field">
+      <label>Krytí (průhlednost): <strong id="lbl-opacity">34 %</strong></label>
+      <input id="inp-opacity" type="range" min="0.05" max="0.85" step="0.01" value="0.34" />
+    </div>
+    <div class="color-readout" id="color-readout"></div>
+  </div>
+
+  <!-- Panel pro přihlášení -->
+  <div id="panel-auth" class="panel">
+    <div class="panel-header">
+      <span>Přihlášení správce</span>
+      <button class="close-x" onclick="togglePanel('panel-auth', false)">✕</button>
+    </div>
+    <form id="login-form">
+      <div class="field">
+        <label for="inp-email">E-mail</label>
+        <input id="inp-email" type="email" required autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="inp-pass">Heslo</label>
+        <input id="inp-pass" type="password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn active" style="width:100%; justify-content:center;">Odemknout úpravy</button>
+    </form>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // =========================================================================
+    // KONFIGURACE SUPABASE — SEM VLOŽTE SVŮJ VEŘEJNÝ KLÍČ (Publishable / anon)
+    // =========================================================================
+    const SUPABASE_URL = "https://uxwoyzsiwqjgsncunplj.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_uQMdIfu0haSsLatknhO2_Q_Pa3PgDbU";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // =========================================================================
+    // STAV APLIKACE
+    // =========================================================================
+    const exploredSet = new Set();
+    const hexLayersById = new Map();
+    let totalHexes = 0;
+    let hexLayer = null;
+    let currentUser = null;
+    let editMode = false;
+
+    // 3 režimy: 'fog' (mlha) -> 'grid' (jen mřížka) -> 'clean' (čistá mapa)
+    let fogMode = "fog";
+    let tracksVisible = true;
+
+    // Uložené ladění barev v prohlížeči
+    const defaultStyle = { fogColor: "#2b2d42", fogOpacity: 0.34, borderColor: "#4C72B0" };
+    let styleConfig = Object.assign(
+      {},
+      defaultStyle,
+      JSON.parse(localStorage.getItem("brno_hex_style") || "{}")
+    );
+
+    // =========================================================================
+    // INICIALIZACE MAPY (Canvas renderer = plynulý chod 1886 hexů na mobilu)
+    // =========================================================================
+    const map = L.map("map", {
+      center: [49.1951, 16.6068],
+      zoom: 13,
+      preferCanvas: true
+    });
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    // Vrstva pro GPX trasy (interactive: false -> neblokuje klikání na hexy pod čarou)
+    const tracksLayer = L.featureGroup().addTo(map);
+
+    // =========================================================================
+    // POMOCNÉ FUNKCE UI
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function togglePanel(id, forceState) {
+      ["panel-style", "panel-auth"].forEach(pid => {
+        const el = document.getElementById(pid);
+        if (pid === id) {
+          const open = forceState !== undefined ? forceState : !el.classList.contains("open");
+          el.classList.toggle("open", open);
+        } else {
+          el.classList.remove("open");
+        }
+      });
+    }
+
+    function updateStats() {
+      const count = exploredSet.size;
+      const pct = totalHexes > 0 ? ((count / totalHexes) * 100).toFixed(1) : "0.0";
+      document.getElementById("stat-count").textContent = `${count} / ${totalHexes}`;
+      document.getElementById("stat-pct").textContent = `${pct} %`;
+    }
+
+    // =========================================================================
+    // STYLOVÁNÍ HEXŮ (Inverzní Fog of War)
+    // =========================================================================
+    function getHexStyle(h3Index) {
+      const explored = exploredSet.has(h3Index);
+
+      if (fogMode === "grid") {
+        return {
+          color: styleConfig.borderColor,
+          weight: explored ? 0.8 : 1.2,
+          opacity: explored ? 0.25 : 0.7,
+          fillOpacity: 0
+        };
+      }
+
+      // Výchozí režim 'fog'
+      return {
+        color: styleConfig.borderColor,
+        weight: explored ? 0.8 : 1.1,
+        opacity: explored ? 0.25 : 0.55,
+        fillColor: styleConfig.fogColor,
+        fillOpacity: explored ? 0 : styleConfig.fogOpacity
+      };
+    }
+
+    function refreshAllHexStyles() {
+      if (!hexLayer) return;
+      if (fogMode === "clean") {
+        if (map.hasLayer(hexLayer)) map.removeLayer(hexLayer);
+        return;
+      }
+      if (!map.hasLayer(hexLayer)) {
+        hexLayer.addTo(map);
+        if (tracksVisible) tracksLayer.bringToFront();
+      }
+      hexLayersById.forEach((layer, id) => layer.setStyle(getHexStyle(id)));
+    }
+
+    // =========================================================================
+    // NAČTENÍ MŘÍŽKY + STAVU ZE SUPABASE
+    // =========================================================================
+    async function initData() {
+      try {
+        const res = await fetch("hexy.geojson");
+        if (!res.ok) throw new Error("Nepodařilo se načíst hexy.geojson");
+        const geojson = await res.json();
+
+        totalHexes = geojson.features.length;
+
+        hexLayer = L.geoJSON(geojson, {
+          style: (feature) => getHexStyle(feature.properties.h3_index),
+          onEachFeature: (feature, layer) => {
+            const id = feature.properties.h3_index;
+            hexLayersById.set(id, layer);
+            layer.on("click", () => handleHexClick(id, layer));
+          }
+        }).addTo(map);
+
+        updateStats();
+        await Promise.all([loadHexStatesFromCloud(), loadTracksFromCloud()]);
+        if (tracksVisible) tracksLayer.bringToFront();
+      } catch (err) {
+        console.error(err);
+        showToast("Chyba načtení hexy.geojson (otevíráte soubor lokálně bez serveru?)");
+      }
+    }
+
+    async function loadHexStatesFromCloud() {
+      const { data, error } = await sb.from("hex_states").select("h3_index, status");
+      if (error) {
+        console.error(error);
+        showToast("Chyba Supabase: zkontrolujte vložený API klíč.");
+        return;
+      }
+      exploredSet.clear();
+      data.forEach(row => {
+        if (row.status === 1) exploredSet.add(row.h3_index);
+      });
+      refreshAllHexStyles();
+      updateStats();
+    }
+
+    async function handleHexClick(h3Index, layer) {
+      if (!currentUser) {
+        showToast("Pro úpravy se nejdřív přihlaste (🔒).");
+        return;
+      }
+      if (!editMode) {
+        showToast("Zapněte tlačítko ✏️ Úpravy pro přebarvování.");
+        return;
+      }
+
+      const willBeExplored = !exploredSet.has(h3Index);
+
+      // Okamžitá odezva v UI
+      if (willBeExplored) exploredSet.add(h3Index);
+      else exploredSet.delete(h3Index);
+      layer.setStyle(getHexStyle(h3Index));
+      updateStats();
+
+      // Zápis do databáze na pozadí
+      const { error } = await sb.from("hex_states").upsert({
+        h3_index: h3Index,
+        status: willBeExplored ? 1 : 0,
+        updated_at: new Date().toISOString()
+      });
+
+      if (error) {
+        console.error(error);
+        // Vrácení zpět při chybě spojení
+        if (willBeExplored) exploredSet.delete(h3Index);
+        else exploredSet.add(h3Index);
+        layer.setStyle(getHexStyle(h3Index));
+        updateStats();
+        showToast("Nepodařilo se uložit změnu do databáze.");
+      }
+    }
+
+    // =========================================================================
+    // TRASY (Načtení z cloudu + Nahrání GPX z Mapy.com)
+    // =========================================================================
+    async function loadTracksFromCloud() {
+      const { data, error } = await sb.from("tracks").select("id, name, geojson").order("id");
+      if (error) {
+        console.error(error);
+        return;
+      }
+      tracksLayer.clearLayers();
+      data.forEach(row => {
+        L.geoJSON(row.geojson, {
+          interactive: false,
+          style: { color: "#e63946", weight: 2.5, opacity: 0.85 }
+        }).addTo(tracksLayer);
+      });
+      document.getElementById("btn-tracks").textContent = `〰️ Trasy (${data.length})`;
+      if (tracksVisible) tracksLayer.bringToFront();
+    }
+
+    function parseGpxToGeoJson(xmlText) {
+      const xml = new DOMParser().parseFromString(xmlText, "application/xml");
+      const lines = [];
+
+      xml.querySelectorAll("trkseg").forEach(seg => {
+        const pts = [];
+        seg.querySelectorAll("trkpt").forEach(pt => {
+          const lat = parseFloat(pt.getAttribute("lat"));
+          const lon = parseFloat(pt.getAttribute("lon"));
+          if (!isNaN(lat) && !isNaN(lon)) {
+            pts.push([Number(lon.toFixed(6)), Number(lat.toFixed(6))]);
+          }
+        });
+        if (pts.length > 1) lines.push(pts);
+      });
+
+      // Záložní čtení pro plánované trasy (<rte><rtept>)
+      if (lines.length === 0) {
+        const pts = [];
+        xml.querySelectorAll("rtept").forEach(pt => {
+          const lat = parseFloat(pt.getAttribute("lat"));
+          const lon = parseFloat(pt.getAttribute("lon"));
+          if (!isNaN(lat) && !isNaN(lon)) {
+            pts.push([Number(lon.toFixed(6)), Number(lat.toFixed(6))]);
+          }
+        });
+        if (pts.length > 1) lines.push(pts);
+      }
+
+      if (lines.length === 0) return null;
+      return {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "MultiLineString", coordinates: lines }
+      };
+    }
+
+    document.getElementById("btn-gpx").addEventListener("click", () => {
+      document.getElementById("gpx-input").click();
+    });
+
+    document.getElementById("gpx-input").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+
+      let uploaded = 0;
+      for (const file of files) {
+        const text = await file.text();
+        const geojson = parseGpxToGeoJson(text);
+        if (!geojson) {
+          showToast(`Soubor ${file.name} neobsahuje platnou trasu.`);
+          continue;
+        }
+        const { error } = await sb.from("tracks").insert({
+          name: file.name.replace(/\.gpx$/i, ""),
+          geojson
+        });
+        if (error) {
+          console.error(error);
+          showToast(`Chyba při ukládání ${file.name}.`);
+        } else {
+          uploaded++;
+        }
+      }
+
+      e.target.value = "";
+      if (uploaded > 0) {
+        await loadTracksFromCloud();
+        showToast(`Uloženo tras: ${uploaded}`);
+      }
+    });
+
+    // =========================================================================
+    // PŘEPÍNAČE (Mlha, Trasy, Úpravy, GPS)
+    // =========================================================================
+    document.getElementById("btn-fog").addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      if (fogMode === "fog") {
+        fogMode = "grid";
+        btn.textContent = "🕸️ Jen mřížka";
+        btn.classList.add("active");
+      } else if (fogMode === "grid") {
+        fogMode = "clean";
+        btn.textContent = "🗺️ Čistá mapa";
+        btn.classList.remove("active");
+      } else {
+        fogMode = "fog";
+        btn.textContent = "🌫️ Mlha";
+        btn.classList.add("active");
+      }
+      refreshAllHexStyles();
+    });
+
+    document.getElementById("btn-tracks").addEventListener("click", (e) => {
+      tracksVisible = !tracksVisible;
+      e.currentTarget.classList.toggle("active", tracksVisible);
+      if (tracksVisible) {
+        tracksLayer.addTo(map);
+        tracksLayer.bringToFront();
+      } else {
+        map.removeLayer(tracksLayer);
+      }
+    });
+
+    document.getElementById("btn-edit").addEventListener("click", (e) => {
+      editMode = !editMode;
+      e.currentTarget.textContent = editMode ? "✏️ Úpravy: ZAP" : "✏️ Úpravy: VYP";
+      e.currentTarget.classList.toggle("edit-on", editMode);
+      showToast(editMode ? "Klikáním na hexy měníte jejich stav." : "Úpravy uzamčeny proti nechtěnému kliknutí.");
+    });
+
+    // Živá GPS poloha
+    let gpsWatchId = null;
+    let gpsMarker = null;
+    let gpsCircle = null;
+    let gpsCenteredOnce = false;
+
+    document.getElementById("btn-gps").addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      if (!navigator.geolocation) {
+        showToast("Prohlížeč nepodporuje GPS polohu.");
+        return;
+      }
+
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        gpsCenteredOnce = false;
+        if (gpsMarker) map.removeLayer(gpsMarker);
+        if (gpsCircle) map.removeLayer(gpsCircle);
+        gpsMarker = gpsCircle = null;
+        btn.classList.remove("active");
+        showToast("Sledování polohy vypnuto.");
+        return;
+      }
+
+      btn.classList.add("active");
+      showToast("Zjišťuji GPS polohu...");
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          const latlng = [latitude, longitude];
+
+          if (!gpsMarker) {
+            gpsCircle = L.circle(latlng, {
+              radius: accuracy,
+              color: "#2563eb",
+              weight: 1,
+              fillColor: "#3b82f6",
+              fillOpacity: 0.15,
+              interactive: false
+            }).addTo(map);
+
+            gpsMarker = L.circleMarker(latlng, {
+              radius: 7,
+              color: "#ffffff",
+              weight: 2.5,
+              fillColor: "#2563eb",
+              fillOpacity: 1,
+              interactive: false
+            }).addTo(map);
+          } else {
+            gpsMarker.setLatLng(latlng);
+            gpsCircle.setLatLng(latlng).setRadius(accuracy);
+          }
+
+          if (!gpsCenteredOnce) {
+            map.setView(latlng, Math.max(map.getZoom(), 15));
+            gpsCenteredOnce = true;
+          }
+        },
+        (err) => {
+          console.error(err);
+          showToast("GPS nedostupné (povolte polohu a otevřete web přes HTTPS).");
+          btn.classList.remove("active");
+          gpsWatchId = null;
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+    });
+
+    // =========================================================================
+    // LADĚNÍ BAREV MLHY
+    // =========================================================================
+    function syncStyleInputs() {
+      document.getElementById("inp-fog-color").value = styleConfig.fogColor;
+      document.getElementById("inp-border-color").value = styleConfig.borderColor;
+      document.getElementById("inp-opacity").value = styleConfig.fogOpacity;
+      document.getElementById("lbl-opacity").textContent = `${Math.round(styleConfig.fogOpacity * 100)} %`;
+      document.getElementById("color-readout").textContent =
+        `Mlha: ${styleConfig.fogColor} | Krytí: ${styleConfig.fogOpacity} | Mřížka: ${styleConfig.borderColor}`;
+    }
+
+    function updateStyleConfig(partial) {
+      Object.assign(styleConfig, partial);
+      localStorage.setItem("brno_hex_style", JSON.stringify(styleConfig));
+      syncStyleInputs();
+      refreshAllHexStyles();
+    }
+
+    window.applyPreset = (fogColor, fogOpacity, borderColor) => {
+      updateStyleConfig({ fogColor, fogOpacity, borderColor });
+    };
+
+    document.getElementById("btn-style").addEventListener("click", () => togglePanel("panel-style"));
+    document.getElementById("inp-fog-color").addEventListener("input", (e) => updateStyleConfig({ fogColor: e.target.value }));
+    document.getElementById("inp-border-color").addEventListener("input", (e) => updateStyleConfig({ borderColor: e.target.value }));
+    document.getElementById("inp-opacity").addEventListener("input", (e) => updateStyleConfig({ fogOpacity: parseFloat(e.target.value) }));
+    syncStyleInputs();
+
+    // =========================================================================
+    // PŘIHLÁŠENÍ (Supabase Auth)
+    // =========================================================================
+    function applyAuthUI(user) {
+      currentUser = user;
+      const btnAuth = document.getElementById("btn-auth");
+      const btnEdit = document.getElementById("btn-edit");
+      const btnGpx = document.getElementById("btn-gpx");
+      const status = document.getElementById("auth-status");
+
+      if (user) {
+        btnAuth.textContent = "🔓 Odhlásit";
+        btnEdit.classList.remove("hidden");
+        btnGpx.classList.remove("hidden");
+        status.textContent = `Přihlášen (${user.email})`;
+      } else {
+        editMode = false;
+        btnAuth.textContent = "🔒 Přihlásit";
+        btnEdit.classList.add("hidden");
+        btnEdit.classList.remove("edit-on");
+        btnEdit.textContent = "✏️ Úpravy: VYP";
+        btnGpx.classList.add("hidden");
+        status.textContent = "Režim prohlížení";
+      }
+    }
+
+    document.getElementById("btn-auth").addEventListener("click", async () => {
+      if (currentUser) {
+        await sb.auth.signOut();
+        applyAuthUI(null);
+        showToast("Odhlášeno.");
+      } else {
+        togglePanel("panel-auth");
+      }
+    });
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("inp-email").value.trim();
+      const password = document.getElementById("inp-pass").value;
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        showToast("Špatný e-mail nebo heslo.");
+        return;
+      }
+      applyAuthUI(data.user);
+      togglePanel("panel-auth", false);
+      showToast("Přihlášeno — zapněte ✏️ Úpravy nebo nahrajte GPX.");
+    });
+
+    // Obnovení přihlášení po znovunačtení stránky + start dat
+    sb.auth.getSession().then(({ data }) => applyAuthUI(data.session?.user || null));
+    initData();
+  </script>
+</body>
+</html>
