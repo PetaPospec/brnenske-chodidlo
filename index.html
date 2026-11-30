@@ -13,6 +13,7 @@
       --muted: #6b7280;
       --blue: #4C72B0;
       --orange: #DD8452;
+      --danger: #dc2626;
       --border: #e5e7eb;
       --shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
     }
@@ -71,7 +72,7 @@
     .btn.edit-on { background: var(--orange); color: #fff; border-color: var(--orange); }
     .btn.hidden { display: none; }
 
-    /* Vyskakovací panely (Barvy / Přihlášení) */
+    /* Vyskakovací panely (Barvy / Přihlášení / Správa tras) */
     .panel {
       position: fixed;
       bottom: 16px;
@@ -82,7 +83,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px 16px;
-      width: min(340px, calc(100vw - 24px));
+      width: min(360px, calc(100vw - 24px));
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
       display: none;
     }
@@ -138,6 +139,76 @@
       margin-top: 8px;
     }
 
+    /* Seznam tras */
+    .track-upload-btn {
+      width: 100%;
+      justify-content: center;
+      margin-bottom: 10px;
+      box-shadow: none;
+    }
+    .track-list {
+      max-height: 42vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .track-empty {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      padding: 14px 4px;
+    }
+    .track-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #f9fafb;
+    }
+    .track-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .track-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .track-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-info:hover .track-name { color: var(--blue); }
+    .track-date {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .track-actions {
+      display: flex;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 14px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .icon-btn:hover { background: #e5e7eb; }
+    .icon-btn.del:hover { background: #fee2e2; color: var(--danger); }
+
     /* Notifikace dole */
     .toast {
       position: fixed;
@@ -171,12 +242,24 @@
   <div class="controls">
     <button id="btn-gps" class="btn" title="Zobrazit mou polohu">📍 Poloha</button>
     <button id="btn-fog" class="btn active" title="Přepnout režim mlhy">🌫️ Mlha</button>
-    <button id="btn-tracks" class="btn active" title="Zobrazit/skrýt trasy">〰️ Trasy (0)</button>
+    <button id="btn-tracks" class="btn active" title="Zobrazit/skrýt všechny trasy">〰️ Trasy (0)</button>
+    <button id="btn-track-mgr" class="btn" title="Seznam, nahrání a mazání tras">📋 Správa tras</button>
     <button id="btn-style" class="btn" title="Ladění barev mlhy">🎨 Barvy</button>
     <button id="btn-edit" class="btn hidden" title="Zapnout/vypnout klikání na hexy">✏️ Úpravy: VYP</button>
-    <button id="btn-gpx" class="btn hidden" title="Nahrát GPX trasu z Mapy.com">⬆️ + GPX</button>
     <button id="btn-auth" class="btn" title="Přihlásit se pro úpravy">🔒 Přihlásit</button>
     <input id="gpx-input" type="file" accept=".gpx" multiple style="display:none" />
+  </div>
+
+  <!-- Panel pro správu tras -->
+  <div id="panel-tracks" class="panel">
+    <div class="panel-header">
+      <span id="tracks-panel-title">Správa tras (0)</span>
+      <button class="close-x" onclick="togglePanel('panel-tracks', false)">✕</button>
+    </div>
+    <button id="btn-gpx" class="btn active track-upload-btn hidden">⬆️ Nahrát GPX z Mapy.com</button>
+    <div id="track-list" class="track-list">
+      <div class="track-empty">Načítám trasy...</div>
+    </div>
   </div>
 
   <!-- Panel pro ladění barev a průhlednosti -->
@@ -243,6 +326,9 @@
     // =========================================================================
     const exploredSet = new Set();
     const hexLayersById = new Map();
+    const tracksById = new Map();
+    const hiddenTrackIds = new Set();
+
     let totalHexes = 0;
     let hexLayer = null;
     let currentUser = null;
@@ -252,7 +338,6 @@
     let fogMode = "fog";
     let tracksVisible = true;
 
-    // Uložené ladění barev v prohlížeči
     const defaultStyle = { fogColor: "#2b2d42", fogOpacity: 0.34, borderColor: "#4C72B0" };
     let styleConfig = Object.assign(
       {},
@@ -260,8 +345,11 @@
       JSON.parse(localStorage.getItem("brno_hex_style") || "{}")
     );
 
+    const TRACK_STYLE_NORMAL = { color: "#e63946", weight: 2.5, opacity: 0.85 };
+    const TRACK_STYLE_HIGHLIGHT = { color: "#DD8452", weight: 5, opacity: 1 };
+
     // =========================================================================
-    // INICIALIZACE MAPY (Canvas renderer = plynulý chod 1886 hexů na mobilu)
+    // INICIALIZACE MAPY
     // =========================================================================
     const map = L.map("map", {
       center: [49.1951, 16.6068],
@@ -274,7 +362,6 @@
       attribution: "&copy; OpenStreetMap contributors"
     }).addTo(map);
 
-    // Vrstva pro GPX trasy (interactive: false -> neblokuje klikání na hexy pod čarou)
     const tracksLayer = L.featureGroup().addTo(map);
 
     // =========================================================================
@@ -289,8 +376,16 @@
       toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function togglePanel(id, forceState) {
-      ["panel-style", "panel-auth"].forEach(pid => {
+      ["panel-style", "panel-auth", "panel-tracks"].forEach(pid => {
         const el = document.getElementById(pid);
         if (pid === id) {
           const open = forceState !== undefined ? forceState : !el.classList.contains("open");
@@ -323,7 +418,6 @@
         };
       }
 
-      // Výchozí režim 'fog'
       return {
         color: styleConfig.borderColor,
         weight: explored ? 0.8 : 1.1,
@@ -371,7 +465,7 @@
         if (tracksVisible) tracksLayer.bringToFront();
       } catch (err) {
         console.error(err);
-        showToast("Chyba načtení hexy.geojson (otevíráte soubor lokálně bez serveru?)");
+        showToast("Chyba načtení hexy.geojson.");
       }
     }
 
@@ -384,7 +478,9 @@
       }
       exploredSet.clear();
       data.forEach(row => {
-        if (row.status === 1) exploredSet.add(row.h3_index);
+        if (row.status === 1 && hexLayersById.has(row.h3_index)) {
+          exploredSet.add(row.h3_index);
+        }
       });
       refreshAllHexStyles();
       updateStats();
@@ -402,13 +498,11 @@
 
       const willBeExplored = !exploredSet.has(h3Index);
 
-      // Okamžitá odezva v UI
       if (willBeExplored) exploredSet.add(h3Index);
       else exploredSet.delete(h3Index);
       layer.setStyle(getHexStyle(h3Index));
       updateStats();
 
-      // Zápis do databáze na pozadí
       const { error } = await sb.from("hex_states").upsert({
         h3_index: h3Index,
         status: willBeExplored ? 1 : 0,
@@ -417,7 +511,6 @@
 
       if (error) {
         console.error(error);
-        // Vrácení zpět při chybě spojení
         if (willBeExplored) exploredSet.delete(h3Index);
         else exploredSet.add(h3Index);
         layer.setStyle(getHexStyle(h3Index));
@@ -427,24 +520,180 @@
     }
 
     // =========================================================================
-    // TRASY (Načtení z cloudu + Nahrání GPX z Mapy.com)
+    // SPRÁVA TRAS (Načtení, seznam, zaměření, přejmenování, smazání, GPX)
     // =========================================================================
-    async function loadTracksFromCloud() {
-      const { data, error } = await sb.from("tracks").select("id, name, geojson").order("id");
-      if (error) {
-        console.error(error);
+    function updateTrackCounters() {
+      const total = tracksById.size;
+      const visibleCount = total - hiddenTrackIds.size;
+      const btnText = hiddenTrackIds.size > 0
+        ? `〰️ Trasy (${visibleCount}/${total})`
+        : `〰️ Trasy (${total})`;
+      document.getElementById("btn-tracks").textContent = btnText;
+      document.getElementById("tracks-panel-title").textContent = `Správa tras (${total})`;
+    }
+
+    function renderTracksList() {
+      const container = document.getElementById("track-list");
+      updateTrackCounters();
+
+      if (tracksById.size === 0) {
+        container.innerHTML = `<div class="track-empty">Zatím nejsou nahrané žádné trasy.</div>`;
         return;
       }
-      tracksLayer.clearLayers();
-      data.forEach(row => {
-        L.geoJSON(row.geojson, {
-          interactive: false,
-          style: { color: "#e63946", weight: 2.5, opacity: 0.85 }
-        }).addTo(tracksLayer);
+
+      const itemsHtml = [];
+      tracksById.forEach(track => {
+        const checked = !hiddenTrackIds.has(track.id) ? "checked" : "";
+        const dateStr = track.created_at
+          ? new Date(track.created_at).toLocaleDateString("cs-CZ")
+          : "";
+        const safeName = escapeHtml(track.name);
+
+        const adminButtons = currentUser
+          ? `
+            <div class="track-actions">
+              <button class="icon-btn" title="Přejmenovat" onclick="renameTrack(${track.id})">✏️</button>
+              <button class="icon-btn del" title="Smazat trasu" onclick="deleteTrack(${track.id})">🗑️</button>
+            </div>
+          `
+          : "";
+
+        itemsHtml.push(`
+          <div class="track-item">
+            <input type="checkbox" ${checked} onchange="toggleSingleTrack(${track.id}, this.checked)" title="Zobrazit/skrýt tuto trasu" />
+            <div class="track-info" onclick="focusTrack(${track.id})" title="Zaměřit trasu na mapě">
+              <div class="track-name">${safeName}</div>
+              <div class="track-date">${dateStr}</div>
+            </div>
+            ${adminButtons}
+          </div>
+        `);
       });
-      document.getElementById("btn-tracks").textContent = `〰️ Trasy (${data.length})`;
+
+      container.innerHTML = itemsHtml.join("");
+    }
+
+    async function loadTracksFromCloud() {
+      const { data, error } = await sb
+        .from("tracks")
+        .select("id, name, created_at, geojson")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error(error);
+        showToast("Nepodařilo se načíst trasy.");
+        return;
+      }
+
+      tracksLayer.clearLayers();
+      tracksById.clear();
+
+      data.forEach(row => {
+        const layer = L.geoJSON(row.geojson, {
+          interactive: false,
+          style: TRACK_STYLE_NORMAL
+        });
+
+        tracksById.set(row.id, {
+          id: row.id,
+          name: row.name,
+          created_at: row.created_at,
+          layer
+        });
+
+        if (!hiddenTrackIds.has(row.id)) {
+          layer.addTo(tracksLayer);
+        }
+      });
+
+      renderTracksList();
       if (tracksVisible) tracksLayer.bringToFront();
     }
+
+    window.toggleSingleTrack = (id, show) => {
+      const track = tracksById.get(id);
+      if (!track) return;
+
+      if (show) {
+        hiddenTrackIds.delete(id);
+        if (!tracksLayer.hasLayer(track.layer)) track.layer.addTo(tracksLayer);
+        if (tracksVisible) tracksLayer.bringToFront();
+      } else {
+        hiddenTrackIds.add(id);
+        if (tracksLayer.hasLayer(track.layer)) tracksLayer.removeLayer(track.layer);
+      }
+      updateTrackCounters();
+    };
+
+    window.focusTrack = (id) => {
+      const track = tracksById.get(id);
+      if (!track) return;
+
+      // Pokud byla trasa nebo celá vrstva skrytá, automaticky ji zobrazíme
+      if (!tracksVisible) {
+        tracksVisible = true;
+        document.getElementById("btn-tracks").classList.add("active");
+        tracksLayer.addTo(map);
+      }
+      if (hiddenTrackIds.has(id)) {
+        window.toggleSingleTrack(id, true);
+        renderTracksList();
+      }
+
+      const bounds = track.layer.getBounds();
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
+      }
+
+      track.layer.setStyle(TRACK_STYLE_HIGHLIGHT);
+      track.layer.bringToFront();
+      setTimeout(() => {
+        if (tracksById.has(id)) track.layer.setStyle(TRACK_STYLE_NORMAL);
+      }, 1600);
+    };
+
+    window.renameTrack = async (id) => {
+      if (!currentUser) return;
+      const track = tracksById.get(id);
+      if (!track) return;
+
+      const input = prompt("Nový název trasy:", track.name);
+      if (input === null) return;
+      const newName = input.trim();
+      if (!newName || newName === track.name) return;
+
+      const { error } = await sb.from("tracks").update({ name: newName }).eq("id", id);
+      if (error) {
+        console.error(error);
+        showToast("Nepodařilo se přejmenovat trasu.");
+        return;
+      }
+
+      track.name = newName;
+      renderTracksList();
+      showToast("Trasa přejmenována.");
+    };
+
+    window.deleteTrack = async (id) => {
+      if (!currentUser) return;
+      const track = tracksById.get(id);
+      if (!track) return;
+
+      if (!confirm(`Opravdu smazat trasu "${track.name}"?`)) return;
+
+      const { error } = await sb.from("tracks").delete().eq("id", id);
+      if (error) {
+        console.error(error);
+        showToast("Nepodařilo se smazat trasu.");
+        return;
+      }
+
+      if (tracksLayer.hasLayer(track.layer)) tracksLayer.removeLayer(track.layer);
+      tracksById.delete(id);
+      hiddenTrackIds.delete(id);
+      renderTracksList();
+      showToast("Trasa smazána.");
+    };
 
     function parseGpxToGeoJson(xmlText) {
       const xml = new DOMParser().parseFromString(xmlText, "application/xml");
@@ -462,7 +711,6 @@
         if (pts.length > 1) lines.push(pts);
       });
 
-      // Záložní čtení pro plánované trasy (<rte><rtept>)
       if (lines.length === 0) {
         const pts = [];
         xml.querySelectorAll("rtept").forEach(pt => {
@@ -483,9 +731,8 @@
       };
     }
 
-    document.getElementById("btn-gpx").addEventListener("click", () => {
-      document.getElementById("gpx-input").click();
-    });
+    document.getElementById("btn-track-mgr").addEventListener("click", () => togglePanel("panel-tracks"));
+    document.getElementById("btn-gpx").addEventListener("click", () => document.getElementById("gpx-input").click());
 
     document.getElementById("gpx-input").addEventListener("change", async (e) => {
       const files = Array.from(e.target.files);
@@ -557,7 +804,6 @@
       showToast(editMode ? "Klikáním na hexy měníte jejich stav." : "Úpravy uzamčeny proti nechtěnému kliknutí.");
     });
 
-    // Živá GPS poloha
     let gpsWatchId = null;
     let gpsMarker = null;
     let gpsCircle = null;
@@ -681,6 +927,8 @@
         btnGpx.classList.add("hidden");
         status.textContent = "Režim prohlížení";
       }
+
+      renderTracksList();
     }
 
     document.getElementById("btn-auth").addEventListener("click", async () => {
@@ -705,10 +953,9 @@
       }
       applyAuthUI(data.user);
       togglePanel("panel-auth", false);
-      showToast("Přihlášeno — zapněte ✏️ Úpravy nebo nahrajte GPX.");
+      showToast("Přihlášeno — můžete upravovat hexy i spravovat trasy.");
     });
 
-    // Obnovení přihlášení po znovunačtení stránky + start dat
     sb.auth.getSession().then(({ data }) => applyAuthUI(data.session?.user || null));
     initData();
   </script>
