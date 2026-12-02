@@ -23,10 +23,12 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body, #map { width: 100%; height: 100%; font-family: system-ui, -apple-system, sans-serif; color: var(--text); }
+    #map { background: #f3f4f6; }
+    #map.dark-base { background: #111827; }
     #map.measuring,
     #map.placing-poi { cursor: crosshair; }
 
-    /* Horní lišta se statistikou */
+    /* Horní lišta se statistikou (kliknutím otevře detailní statistiky) */
     .stats-pill {
       position: fixed;
       top: 12px;
@@ -39,7 +41,13 @@
       box-shadow: var(--shadow);
       font-size: 13px;
       line-height: 1.3;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
+    .stats-pill:hover { border-color: var(--blue); }
+    .stats-pill:active { transform: scale(0.98); }
     .stats-pill strong { color: var(--blue); }
     .stats-sub { font-size: 11px; color: var(--muted); }
 
@@ -96,7 +104,7 @@
     .btn.menu-toggle.open { background: #1f2937; color: #fff; border-color: #1f2937; }
     .btn.hidden { display: none; }
 
-    /* Vyskakovací panely (Volby / Přihlášení / Správa tras a bodů / Měření / Špendlík) */
+    /* Vyskakovací panely */
     .panel {
       position: fixed;
       bottom: 16px;
@@ -107,8 +115,8 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px 16px;
-      width: min(370px, calc(100vw - 24px));
-      max-height: 76vh;
+      width: min(390px, calc(100vw - 24px));
+      max-height: 78vh;
       overflow-y: auto;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
       display: none;
@@ -179,6 +187,12 @@
     .field input[type="range"] { width: 100%; accent-color: var(--blue); }
     .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
     .preset-btn {
       flex: 1;
       padding: 6px 6px;
@@ -213,6 +227,151 @@
       padding: 6px 8px;
       border-radius: 6px;
       margin-top: 8px;
+    }
+
+    .backup-hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    /* Panel statistik */
+    .stat-hero {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .stat-hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+    .stat-hero-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--blue);
+    }
+    .stat-hero-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .progress-fill.orange { background: var(--orange); }
+    .progress-fill.teal { background: var(--teal); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .kpi-card {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      min-width: 0;
+    }
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .kpi-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .res-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .res-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      margin-bottom: 3px;
+      gap: 6px;
+    }
+    .res-name { font-weight: 600; color: var(--text); }
+    .res-nums { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+    .month-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 86px;
+      padding-top: 16px;
+    }
+    .month-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+    .month-count {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+    .month-bar {
+      width: 100%;
+      max-width: 34px;
+      min-height: 4px;
+      border-radius: 5px 5px 2px 2px;
+      background: var(--blue);
+      transition: height 0.25s ease;
+    }
+    .month-bar.current { background: var(--orange); }
+    .month-label {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+      white-space: nowrap;
+    }
+    .stat-footnote {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 8px;
+      text-align: center;
     }
 
     /* Záložky v panelu správy tras a bodů */
@@ -467,7 +626,7 @@
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       gap: 8px;
     }
     .measure-dist {
@@ -480,6 +639,29 @@
       font-size: 12px;
       color: var(--muted);
       text-align: right;
+    }
+    .measure-hex-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .measure-hex-badge {
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .measure-hex-badge.has-new {
+      color: var(--orange);
+    }
+    .measure-hex-total {
+      font-size: 11px;
+      color: var(--muted);
     }
     .measure-hint {
       font-size: 11px;
@@ -564,8 +746,8 @@
 <body>
   <div id="map"></div>
 
-  <div class="stats-pill">
-    <div>Prozkoumáno: <strong id="stat-count">0 / 0</strong> (<span id="stat-pct">0 %</span>)</div>
+  <div id="stats-pill" class="stats-pill" title="Klikněte pro otevření detailních statistik">
+    <div>Prozkoumáno: <strong id="stat-count">0 / 0</strong> (<span id="stat-pct">0 %</span>) 📊</div>
     <div class="stats-sub" id="auth-status">Režim prohlížení</div>
   </div>
 
@@ -579,11 +761,23 @@
       <button id="btn-pois" class="btn poi-on" title="Zobrazit/skrýt všechny špendlíky">📌 Body (0)</button>
       <button id="btn-track-mgr" class="btn" title="Správa projitých tras, plánů a špendlíků">📋 Trasy a body</button>
       <button id="btn-measure" class="btn" title="Měření vzdálenosti a plánování trasy">📏 Měření</button>
-      <button id="btn-options" class="btn" title="Barvy mlhy a rychlost chůze">⚙️ Volby</button>
+      <button id="btn-stats" class="btn" title="Detailní statistiky průzkumu">📊 Statistiky</button>
+      <button id="btn-options" class="btn" title="Podklady, rychlost chůze, barvy a záloha">⚙️ Volby</button>
       <button id="btn-edit" class="btn hidden" title="Zapnout/vypnout klikání na hexy">✏️ Úpravy: VYP</button>
       <button id="btn-auth" class="btn" title="Přihlásit se pro úpravy">🔒 Přihlásit</button>
     </div>
     <input id="gpx-input" type="file" accept=".gpx" multiple style="display:none" />
+  </div>
+
+  <!-- Panel detailních statistik -->
+  <div id="panel-stats" class="panel">
+    <div class="panel-header">
+      <span>Statistiky průzkumu</span>
+      <button class="close-x" onclick="togglePanel('panel-stats', false)">✕</button>
+    </div>
+    <div id="stats-content">
+      <div class="track-empty">Načítám statistiky...</div>
+    </div>
   </div>
 
   <!-- Panel pro měření vzdálenosti -->
@@ -595,6 +789,10 @@
     <div class="measure-summary">
       <div class="measure-dist" id="measure-dist">0 m</div>
       <div class="measure-meta" id="measure-meta">0 bodů</div>
+    </div>
+    <div class="measure-hex-row">
+      <span class="measure-hex-badge" id="measure-new-hexes">+0 nových hexů</span>
+      <span class="measure-hex-total" id="measure-total-hexes">Protíná celkem: 0</span>
     </div>
     <div class="measure-hint">
       Klik do mapy: přidat bod • Tažení: posun / vložení mezi body • Klik na bod: smazat
@@ -698,11 +896,21 @@
     </div>
   </div>
 
-  <!-- Panel Volby (Rychlost chůze + Barvy mlhy) -->
+  <!-- Panel Volby (Mapový podklad + Rychlost chůze + Barvy mlhy + Záloha) -->
   <div id="panel-options" class="panel">
     <div class="panel-header">
       <span>Volby</span>
       <button class="close-x" onclick="togglePanel('panel-options', false)">✕</button>
+    </div>
+
+    <div class="option-section">
+      <div class="section-title">Mapový podklad</div>
+      <div class="grid-2">
+        <button class="preset-btn basemap-btn" data-basemap="osm" onclick="setBaseMap('osm')">🗺️ OSM Klasik<span class="preset-sub">Ulice a město</span></button>
+        <button class="preset-btn basemap-btn" data-basemap="topo" onclick="setBaseMap('topo')">⛰️ Turistická<span class="preset-sub">Vrstevnice a lesy</span></button>
+        <button class="preset-btn basemap-btn" data-basemap="sat" onclick="setBaseMap('sat')">🛰️ Satelit<span class="preset-sub">Letecké snímky</span></button>
+        <button class="preset-btn basemap-btn" data-basemap="dark" onclick="setBaseMap('dark')">🌙 Tmavá<span class="preset-sub">Večerní režim</span></button>
+      </div>
     </div>
 
     <div class="option-section">
@@ -743,6 +951,14 @@
       </div>
       <div class="color-readout" id="color-readout"></div>
     </div>
+
+    <div class="option-section">
+      <div class="section-title">Lokální záloha</div>
+      <div class="backup-hint">
+        Stáhne kompletní JSON snapshot všech odemčených hexů (včetně časů), tras, plánů, špendlíků i nastavení. Lze použít i pro import zpět do R.
+      </div>
+      <button id="btn-backup-json" class="btn active track-upload-btn" style="margin-bottom:0;">💾 Stáhnout zálohu (JSON)</button>
+    </div>
   </div>
 
   <!-- Panel pro přihlášení -->
@@ -778,10 +994,39 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     // =========================================================================
+    // MAPOVÉ PODKLADY
+    // =========================================================================
+    const BASE_MAPS = {
+      osm: {
+        name: "OSM Klasik",
+        url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        options: { maxZoom: 19, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap contributors" }
+      },
+      topo: {
+        name: "Turistická",
+        url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+        options: { maxZoom: 19, maxNativeZoom: 17, attribution: "&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap" }
+      },
+      sat: {
+        name: "Satelit",
+        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        options: { maxZoom: 19, maxNativeZoom: 18, attribution: "Tiles &copy; Esri" }
+      },
+      dark: {
+        name: "Tmavá",
+        url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        options: { maxZoom: 19, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap &copy; CARTO" }
+      }
+    };
+
+    // =========================================================================
     // STAV APLIKACE
     // =========================================================================
     const exploredSet = new Set();
+    const exploredAtById = new Map();
     const hexLayersById = new Map();
+    const hexMetaById = new Map();
+    let measureNewHexIds = new Set();
 
     // Projité trasy (GPX), Naplánované trasy a Špendlíky (POI)
     const tracksById = new Map();
@@ -805,6 +1050,7 @@
 
     let totalHexes = 0;
     let hexLayer = null;
+    let activeTileLayer = null;
     let currentUser = null;
     let editMode = false;
     let measureMode = false;
@@ -820,13 +1066,15 @@
       fogColor: "#2b2d42",
       fogOpacity: 0.34,
       borderColor: "#4C72B0",
-      walkSpeedKmh: 4.8
+      walkSpeedKmh: 4.8,
+      baseMap: "osm"
     };
     let styleConfig = Object.assign(
       {},
       defaultStyle,
       JSON.parse(localStorage.getItem("brno_hex_style") || "{}")
     );
+    if (!BASE_MAPS[styleConfig.baseMap]) styleConfig.baseMap = "osm";
 
     const TRACK_STYLE_NORMAL = { color: "#e63946", weight: 2.5, opacity: 0.85 };
     const TRACK_STYLE_HIGHLIGHT = { color: "#DD8452", weight: 5, opacity: 1 };
@@ -835,7 +1083,7 @@
     const PLANNED_STYLE_HIGHLIGHT = { color: "#a855f7", weight: 5.5, opacity: 1, dashArray: "8, 6" };
 
     // =========================================================================
-    // INICIALIZACE MAPY
+    // INICIALIZACE MAPY A PODKLADŮ
     // =========================================================================
     const map = L.map("map", {
       center: [49.1951, 16.6068],
@@ -843,10 +1091,17 @@
       preferCanvas: true
     });
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
+    function applyBaseMap(key) {
+      const cfg = BASE_MAPS[key] || BASE_MAPS.osm;
+      if (activeTileLayer) {
+        map.removeLayer(activeTileLayer);
+      }
+      activeTileLayer = L.tileLayer(cfg.url, cfg.options).addTo(map);
+      activeTileLayer.bringToBack();
+      document.getElementById("map").classList.toggle("dark-base", key === "dark");
+    }
+
+    applyBaseMap(styleConfig.baseMap);
 
     const tracksLayer = L.featureGroup().addTo(map);
     const plannedLayer = L.featureGroup().addTo(map);
@@ -907,7 +1162,7 @@
         closePoiForm(true);
       }
       let openedNow = false;
-      ["panel-options", "panel-auth", "panel-tracks", "panel-measure", "panel-poi-form"].forEach(pid => {
+      ["panel-options", "panel-auth", "panel-tracks", "panel-measure", "panel-poi-form", "panel-stats"].forEach(pid => {
         const el = document.getElementById(pid);
         if (pid === id) {
           const open = forceState !== undefined ? forceState : !el.classList.contains("open");
@@ -917,6 +1172,9 @@
           el.classList.remove("open");
         }
       });
+      if (id === "panel-stats" && openedNow) {
+        renderStatsPanel();
+      }
       if (openedNow && window.innerWidth <= 768) {
         setMenuOpen(false);
       }
@@ -927,6 +1185,9 @@
       const pct = totalHexes > 0 ? ((count / totalHexes) * 100).toFixed(1) : "0.0";
       document.getElementById("stat-count").textContent = `${count} / ${totalHexes}`;
       document.getElementById("stat-pct").textContent = `${pct} %`;
+      if (document.getElementById("panel-stats").classList.contains("open")) {
+        renderStatsPanel();
+      }
     }
 
     function formatDistance(meters) {
@@ -936,6 +1197,51 @@
 
     function formatSpeedLabel(speedKmh) {
       return `${Number(speedKmh).toFixed(1).replace(".", ",")} km/h`;
+    }
+
+    function formatNewHexLabel(n) {
+      if (n === 1) return "+1 nový hex";
+      if (n >= 2 && n <= 4) return `+${n} nové hexy`;
+      return `+${n} nových hexů`;
+    }
+
+    function parseH3Resolution(feature) {
+      const propRes = Number(feature.properties?.res);
+      if (!isNaN(propRes) && propRes >= 0 && propRes <= 15) return propRes;
+      const id = String(feature.properties?.h3_index || "");
+      if (id.length >= 2) {
+        const parsed = parseInt(id.charAt(1), 16);
+        if (!isNaN(parsed)) return parsed;
+      }
+      return 0;
+    }
+
+    function extractOuterRingsAndBbox(geometry) {
+      const rings = [];
+      let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+
+      const addRing = (ring) => {
+        if (!Array.isArray(ring) || ring.length < 3) return;
+        rings.push(ring);
+        for (let i = 0; i < ring.length; i++) {
+          const lng = ring[i][0];
+          const lat = ring[i][1];
+          if (lng < minLng) minLng = lng;
+          if (lng > maxLng) maxLng = lng;
+          if (lat < minLat) minLat = lat;
+          if (lat > maxLat) maxLat = lat;
+        }
+      };
+
+      if (geometry?.type === "Polygon" && geometry.coordinates?.[0]) {
+        addRing(geometry.coordinates[0]);
+      } else if (geometry?.type === "MultiPolygon" && Array.isArray(geometry.coordinates)) {
+        geometry.coordinates.forEach(poly => {
+          if (poly?.[0]) addRing(poly[0]);
+        });
+      }
+
+      return { rings, bbox: { minLng, maxLng, minLat, maxLat } };
     }
 
     function calcGeoJsonDistanceMeters(geojson) {
@@ -973,10 +1279,159 @@
     }
 
     // =========================================================================
-    // STYLOVÁNÍ HEXŮ (Inverzní Fog of War)
+    // GEOMETRICKÉ PRŮNIKY (Trasa vs. Hexy — rychlé a bez externích knihoven)
+    // =========================================================================
+    function pointInRing(x, y, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1];
+        const xj = ring[j][0], yj = ring[j][1];
+        const intersect = ((yi > y) !== (yj > y)) &&
+          (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function orient2d(ax, ay, bx, by, cx, cy) {
+      return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    }
+
+    function onSegment(ax, ay, bx, by, px, py) {
+      return px >= Math.min(ax, bx) - 1e-12 && px <= Math.max(ax, bx) + 1e-12 &&
+             py >= Math.min(ay, by) - 1e-12 && py <= Math.max(ay, by) + 1e-12;
+    }
+
+    function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+      const o1 = orient2d(ax, ay, bx, by, cx, cy);
+      const o2 = orient2d(ax, ay, bx, by, dx, dy);
+      const o3 = orient2d(cx, cy, dx, dy, ax, ay);
+      const o4 = orient2d(cx, cy, dx, dy, bx, by);
+
+      if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) &&
+          ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) {
+        return true;
+      }
+      if (Math.abs(o1) <= 1e-12 && onSegment(ax, ay, bx, by, cx, cy)) return true;
+      if (Math.abs(o2) <= 1e-12 && onSegment(ax, ay, bx, by, dx, dy)) return true;
+      if (Math.abs(o3) <= 1e-12 && onSegment(cx, cy, dx, dy, ax, ay)) return true;
+      if (Math.abs(o4) <= 1e-12 && onSegment(cx, cy, dx, dy, bx, by)) return true;
+      return false;
+    }
+
+    function segmentIntersectsRing(ax, ay, bx, by, ring) {
+      if (pointInRing(ax, ay, ring) || pointInRing(bx, by, ring)) return true;
+      for (let k = 0; k < ring.length - 1; k++) {
+        if (segmentsIntersect(ax, ay, bx, by, ring[k][0], ring[k][1], ring[k + 1][0], ring[k + 1][1])) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function computeMeasureIntersectedHexes() {
+      const newIds = new Set();
+      let totalCount = 0;
+      const n = measurePoints.length;
+      if (n === 0 || hexMetaById.size === 0) return { newIds, totalCount };
+
+      if (n === 1) {
+        const px = measurePoints[0].lng;
+        const py = measurePoints[0].lat;
+        hexMetaById.forEach((meta, id) => {
+          const b = meta.bbox;
+          if (px < b.minLng || px > b.maxLng || py < b.minLat || py > b.maxLat) return;
+          for (let r = 0; r < meta.rings.length; r++) {
+            if (pointInRing(px, py, meta.rings[r])) {
+              totalCount++;
+              if (!exploredSet.has(id)) newIds.add(id);
+              break;
+            }
+          }
+        });
+        return { newIds, totalCount };
+      }
+
+      // Celkový bounding box trasy pro rychlé vyřazení vzdálených hexů
+      let rMinLng = Infinity, rMaxLng = -Infinity, rMinLat = Infinity, rMaxLat = -Infinity;
+      const segs = [];
+      for (let i = 0; i < n - 1; i++) {
+        const ax = measurePoints[i].lng, ay = measurePoints[i].lat;
+        const bx = measurePoints[i + 1].lng, by = measurePoints[i + 1].lat;
+        const sMinLng = Math.min(ax, bx), sMaxLng = Math.max(ax, bx);
+        const sMinLat = Math.min(ay, by), sMaxLat = Math.max(ay, by);
+        if (sMinLng < rMinLng) rMinLng = sMinLng;
+        if (sMaxLng > rMaxLng) rMaxLng = sMaxLng;
+        if (sMinLat < rMinLat) rMinLat = sMinLat;
+        if (sMaxLat > rMaxLat) rMaxLat = sMaxLat;
+        segs.push({ ax, ay, bx, by, sMinLng, sMaxLng, sMinLat, sMaxLat });
+      }
+
+      hexMetaById.forEach((meta, id) => {
+        const b = meta.bbox;
+        if (b.maxLng < rMinLng || b.minLng > rMaxLng || b.maxLat < rMinLat || b.minLat > rMaxLat) {
+          return;
+        }
+        let hit = false;
+        for (let s = 0; s < segs.length && !hit; s++) {
+          const seg = segs[s];
+          if (b.maxLng < seg.sMinLng || b.minLng > seg.sMaxLng ||
+              b.maxLat < seg.sMinLat || b.minLat > seg.sMaxLat) {
+            continue;
+          }
+          for (let r = 0; r < meta.rings.length; r++) {
+            if (segmentIntersectsRing(seg.ax, seg.ay, seg.bx, seg.by, meta.rings[r])) {
+              hit = true;
+              break;
+            }
+          }
+        }
+        if (hit) {
+          totalCount++;
+          if (!exploredSet.has(id)) newIds.add(id);
+        }
+      });
+
+      return { newIds, totalCount };
+    }
+
+    function applyMeasureHexHighlights(nextNewIds) {
+      const prevIds = measureNewHexIds;
+      measureNewHexIds = nextNewIds;
+
+      if (!hexLayer || fogMode === "clean") return;
+
+      // Překreslíme jen hexy, které vstoupily do zvýraznění nebo z něj vystoupily
+      prevIds.forEach(id => {
+        if (!nextNewIds.has(id)) {
+          const layer = hexLayersById.get(id);
+          if (layer) layer.setStyle(getHexStyle(id));
+        }
+      });
+      nextNewIds.forEach(id => {
+        if (!prevIds.has(id)) {
+          const layer = hexLayersById.get(id);
+          if (layer) layer.setStyle(getHexStyle(id));
+        }
+      });
+    }
+
+    // =========================================================================
+    // STYLOVÁNÍ HEXŮ (Inverzní Fog of War + zvýraznění cílů při měření)
     // =========================================================================
     function getHexStyle(h3Index) {
       const explored = exploredSet.has(h3Index);
+      const isPlannedTarget = measureMode && !explored && measureNewHexIds.has(h3Index);
+
+      if (isPlannedTarget) {
+        return {
+          color: "#DD8452",
+          weight: 2.2,
+          opacity: 0.95,
+          fillColor: "#DD8452",
+          fillOpacity: fogMode === "grid" ? 0.18 : 0.36
+        };
+      }
 
       if (fogMode === "grid") {
         return {
@@ -1019,6 +1474,14 @@
         const geojson = await res.json();
 
         totalHexes = geojson.features.length;
+        hexMetaById.clear();
+
+        geojson.features.forEach(feature => {
+          const id = feature.properties.h3_index;
+          const resLevel = parseH3Resolution(feature);
+          const { rings, bbox } = extractOuterRingsAndBbox(feature.geometry);
+          hexMetaById.set(id, { id, res: resLevel, rings, bbox });
+        });
 
         hexLayer = L.geoJSON(geojson, {
           style: (feature) => getHexStyle(feature.properties.h3_index),
@@ -1039,20 +1502,23 @@
     }
 
     async function loadHexStatesFromCloud() {
-      const { data, error } = await sb.from("hex_states").select("h3_index, status");
+      const { data, error } = await sb.from("hex_states").select("h3_index, status, updated_at");
       if (error) {
         console.error(error);
         showToast("Chyba Supabase: zkontrolujte vložený API klíč.");
         return;
       }
       exploredSet.clear();
+      exploredAtById.clear();
       data.forEach(row => {
         if (row.status === 1 && hexLayersById.has(row.h3_index)) {
           exploredSet.add(row.h3_index);
+          if (row.updated_at) exploredAtById.set(row.h3_index, row.updated_at);
         }
       });
       refreshAllHexStyles();
       updateStats();
+      if (measureMode) updateMeasureLineAndStats();
     }
 
     async function handleHexClick(h3Index, layer) {
@@ -1067,27 +1533,291 @@
       }
 
       const willBeExplored = !exploredSet.has(h3Index);
+      const prevTime = exploredAtById.get(h3Index);
+      const nowIso = new Date().toISOString();
 
-      if (willBeExplored) exploredSet.add(h3Index);
-      else exploredSet.delete(h3Index);
+      if (willBeExplored) {
+        exploredSet.add(h3Index);
+        exploredAtById.set(h3Index, nowIso);
+      } else {
+        exploredSet.delete(h3Index);
+        exploredAtById.delete(h3Index);
+      }
       layer.setStyle(getHexStyle(h3Index));
       updateStats();
 
       const { error } = await sb.from("hex_states").upsert({
         h3_index: h3Index,
         status: willBeExplored ? 1 : 0,
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
       });
 
       if (error) {
         console.error(error);
-        if (willBeExplored) exploredSet.delete(h3Index);
-        else exploredSet.add(h3Index);
+        if (willBeExplored) {
+          exploredSet.delete(h3Index);
+          exploredAtById.delete(h3Index);
+        } else {
+          exploredSet.add(h3Index);
+          if (prevTime) exploredAtById.set(h3Index, prevTime);
+        }
         layer.setStyle(getHexStyle(h3Index));
         updateStats();
         showToast("Nepodařilo se uložit změnu do databáze.");
       }
     }
+
+    // =========================================================================
+    // DETAILNÍ PANEL STATISTIK
+    // =========================================================================
+    const RES_LABELS = {
+      10: "Res 10 • Detailní",
+      9: "Res 9 • Zástavba",
+      8: "Res 8 • Okolí"
+    };
+
+    const MONTH_SHORT_CS = ["Led", "Úno", "Bře", "Dub", "Kvě", "Čvn", "Čvc", "Srp", "Zář", "Říj", "Lis", "Pro"];
+
+    function renderStatsPanel() {
+      const container = document.getElementById("stats-content");
+      const exploredCount = exploredSet.size;
+      const totalPct = totalHexes > 0 ? (exploredCount / totalHexes) * 100 : 0;
+
+      // 1. Rozpad podle rozlišení mřížky (res 10, 9, 8...)
+      const byRes = new Map();
+      hexMetaById.forEach((meta, id) => {
+        const r = meta.res;
+        if (!byRes.has(r)) byRes.set(r, { total: 0, explored: 0 });
+        const rec = byRes.get(r);
+        rec.total++;
+        if (exploredSet.has(id)) rec.explored++;
+      });
+      const resKeys = Array.from(byRes.keys()).sort((a, b) => b - a);
+
+      // 2. Procházky a kilometry
+      let walkedMeters = 0;
+      let longestTrack = null;
+      tracksById.forEach(tr => {
+        walkedMeters += tr.distanceMeters || 0;
+        if (!longestTrack || (tr.distanceMeters || 0) > (longestTrack.distanceMeters || 0)) {
+          longestTrack = tr;
+        }
+      });
+      const walkedCount = tracksById.size;
+      const avgWalkMeters = walkedCount > 0 ? walkedMeters / walkedCount : 0;
+
+      let plannedMeters = 0;
+      plannedById.forEach(p => { plannedMeters += p.distanceMeters || 0; });
+
+      // 3. Časová aktivita (7 dní, 30 dní, měsíční sloupcový graf)
+      const now = new Date();
+      const ms7d = 7 * 24 * 60 * 60 * 1000;
+      const ms30d = 30 * 24 * 60 * 60 * 1000;
+      let last7d = 0;
+      let last30d = 0;
+      let latestDate = null;
+      const monthCounts = new Map();
+
+      exploredAtById.forEach((isoStr, id) => {
+        if (!exploredSet.has(id)) return;
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return;
+        const diff = now.getTime() - d.getTime();
+        if (diff <= ms7d) last7d++;
+        if (diff <= ms30d) last30d++;
+        if (!latestDate || d > latestDate) latestDate = d;
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        monthCounts.set(ym, (monthCounts.get(ym) || 0) + 1);
+      });
+
+      // Posledních 6 kalendářních měsíců (vždy včetně aktuálního)
+      const currentYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const monthsWindow = [];
+      for (let i = 5; i >= 0; i--) {
+        const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const ym = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+        monthsWindow.push({
+          ym,
+          label: `${MONTH_SHORT_CS[dt.getMonth()]} ${String(dt.getFullYear()).slice(2)}`,
+          count: monthCounts.get(ym) || 0,
+          isCurrent: ym === currentYm
+        });
+      }
+      const maxMonthCount = Math.max(1, ...monthsWindow.map(m => m.count));
+
+      const resHtml = resKeys.map(r => {
+        const rec = byRes.get(r);
+        const pct = rec.total > 0 ? (rec.explored / rec.total) * 100 : 0;
+        const label = RES_LABELS[r] || `Res ${r}`;
+        const fillClass = r === 10 ? "orange" : (r === 8 ? "teal" : "");
+        return `
+          <div>
+            <div class="res-row-top">
+              <span class="res-name">${escapeHtml(label)}</span>
+              <span class="res-nums"><strong>${rec.explored}</strong> / ${rec.total} (${pct.toFixed(1).replace(".", ",")} %)</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill ${fillClass}" style="width:${pct.toFixed(2)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const monthBarsHtml = monthsWindow.map(m => {
+        const hPct = m.count > 0 ? Math.max(10, Math.round((m.count / maxMonthCount) * 100)) : 0;
+        return `
+          <div class="month-col" title="${m.label}: ${m.count} hexů">
+            <div class="month-count">${m.count > 0 ? m.count : ""}</div>
+            <div class="month-bar ${m.isCurrent ? "current" : ""}" style="height:${hPct}%; opacity:${m.count > 0 ? 1 : 0.18}"></div>
+            <div class="month-label">${m.label.split(" ")[0]}</div>
+          </div>
+        `;
+      }).join("");
+
+      const longestVal = longestTrack ? formatDistance(longestTrack.distanceMeters || 0) : "—";
+      const longestSub = longestTrack ? escapeHtml(longestTrack.name) : "Zatím bez tras";
+      const lastUpdatedStr = latestDate
+        ? `Poslední odemčený hex: ${latestDate.toLocaleDateString("cs-CZ")} v ${latestDate.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`
+        : "Zatím nebyl odemčen žádný hex.";
+
+      container.innerHTML = `
+        <div class="stat-hero">
+          <div class="stat-hero-top">
+            <span class="stat-hero-val">${totalPct.toFixed(1).replace(".", ",")} %</span>
+            <span class="stat-hero-sub">${exploredCount} / ${totalHexes} hexů</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${totalPct.toFixed(2)}%"></div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Nachozeno (GPX)</div>
+            <div class="kpi-val">${formatDistance(walkedMeters)}</div>
+            <div class="kpi-sub">${walkedCount} tras${walkedCount > 0 ? ` • Ø ${formatDistance(avgWalkMeters)}` : ""}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Nejdelší trasa</div>
+            <div class="kpi-val">${longestVal}</div>
+            <div class="kpi-sub">${longestSub}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Nové hexy</div>
+            <div class="kpi-val">+${last7d} <span style="font-size:11px;font-weight:600;color:var(--muted)">(7 dní)</span></div>
+            <div class="kpi-sub">+${last30d} za posledních 30 dní</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Plány & špendlíky</div>
+            <div class="kpi-val">${plannedById.size} / ${poisById.size}</div>
+            <div class="kpi-sub">${plannedById.size > 0 ? `Plány celkem ${formatDistance(plannedMeters)}` : "Zatím bez plánů"}</div>
+          </div>
+        </div>
+
+        <div class="option-section">
+          <div class="section-title">Postup podle velikosti hexů</div>
+          <div class="res-list">${resHtml || '<div class="track-empty">Mřížka se načítá...</div>'}</div>
+        </div>
+
+        <div class="option-section">
+          <div class="section-title">Odemčené hexy po měsících</div>
+          <div class="month-chart">${monthBarsHtml}</div>
+          <div class="stat-footnote">${lastUpdatedStr}</div>
+        </div>
+      `;
+    }
+
+    document.getElementById("stats-pill").addEventListener("click", () => togglePanel("panel-stats"));
+    document.getElementById("btn-stats").addEventListener("click", () => togglePanel("panel-stats"));
+
+    // =========================================================================
+    // LOKÁLNÍ ZÁLOHA (EXPORT JSON)
+    // =========================================================================
+    async function downloadLocalBackup() {
+      const btn = document.getElementById("btn-backup-json");
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Připravuji zálohu...";
+
+      try {
+        const [hexRes, tracksRes] = await Promise.all([
+          sb.from("hex_states").select("h3_index, status, updated_at").order("h3_index"),
+          sb.from("tracks").select("id, name, created_at, geojson").order("id")
+        ]);
+
+        let hexStates = [];
+        let tracksData = [];
+        let source = "supabase";
+
+        if (!hexRes.error && !tracksRes.error) {
+          hexStates = hexRes.data || [];
+          tracksData = tracksRes.data || [];
+        } else {
+          // Záložní export z lokální paměti při výpadku spojení
+          source = "local_cache";
+          exploredSet.forEach(id => {
+            hexStates.push({
+              h3_index: id,
+              status: 1,
+              updated_at: exploredAtById.get(id) || null
+            });
+          });
+          tracksById.forEach(t => tracksData.push({ id: t.id, name: t.name, created_at: t.created_at, geojson: t.geojson }));
+          plannedById.forEach(p => tracksData.push({ id: p.id, name: p.name, created_at: p.created_at, geojson: p.geojson }));
+          poisById.forEach(poi => tracksData.push({
+            id: poi.id,
+            name: poi.name,
+            created_at: poi.created_at,
+            geojson: {
+              type: "Feature",
+              properties: { kind: "poi", color: poi.color, note: poi.note },
+              geometry: { type: "Point", coordinates: [poi.latlng.lng, poi.latlng.lat] }
+            }
+          }));
+        }
+
+        const now = new Date();
+        const dateStamp = now.toISOString().slice(0, 10);
+        const backupPayload = {
+          app: "Brnenske Chodidlo",
+          schema_version: 1,
+          source,
+          exported_at: now.toISOString(),
+          summary: {
+            total_grid_hexes: totalHexes,
+            explored_hexes: hexStates.filter(r => r.status === 1).length,
+            walked_tracks: tracksById.size,
+            planned_routes: plannedById.size,
+            pois: poisById.size
+          },
+          settings: styleConfig,
+          hex_states: hexStates,
+          tracks: tracksData
+        };
+
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], {
+          type: "application/json;charset=utf-8"
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `brnenske-chodidlo-zaloha-${dateStamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`Záloha stažena (${backupPayload.summary.explored_hexes} hexů, ${tracksData.length} tras/bodů).`);
+      } catch (err) {
+        console.error(err);
+        showToast("Nepodařilo se vytvořit zálohu.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    document.getElementById("btn-backup-json").addEventListener("click", downloadLocalBackup);
 
     // =========================================================================
     // ŠPENDLÍKY / POINTS OF INTEREST (POI)
@@ -1128,7 +1858,6 @@
         riseOnHover: true
       });
 
-      // Název bodu se zobrazí při přejetí myší
       marker.bindTooltip(escapeHtml(poi.name), {
         direction: "top",
         offset: [0, -2],
@@ -1136,7 +1865,6 @@
         className: "poi-tooltip"
       });
 
-      // Kliknutí zobrazí detail (včetně poznámky na mobilu)
       marker.bindPopup(buildPoiPopupHtml(poi), { maxWidth: 240 });
 
       marker.on("click", (e) => {
@@ -1217,7 +1945,6 @@
         return;
       }
 
-      // Vypnout ostatní editační režimy
       if (editMode) {
         editMode = false;
         const btnEdit = document.getElementById("btn-edit");
@@ -1226,7 +1953,6 @@
       }
       if (measureMode) setMeasureMode(false);
 
-      // Pokud už předtím probíhala úprava jiného bodu, vyčistit ji
       cleanupDraftPoi(true);
 
       poiMode = true;
@@ -1234,7 +1960,7 @@
       document.getElementById("map").classList.add("placing-poi");
 
       document.getElementById("poi-form-title").textContent = existingPoi
-        ? `Upravit špendlík`
+        ? "Upravit špendlík"
         : "Nový špendlík";
       document.getElementById("btn-poi-submit").textContent = existingPoi
         ? "💾 Uložit změny"
@@ -1244,7 +1970,6 @@
       window.selectPoiColor(existingPoi ? existingPoi.color : "#0d9488");
 
       if (existingPoi) {
-        // Dočasně skryjeme uložený marker a zobrazíme přetahovatelný náhled
         if (poisLayer.hasLayer(existingPoi.marker)) {
           poisLayer.removeLayer(existingPoi.marker);
         }
@@ -1255,7 +1980,7 @@
         updateDraftPoiUI();
       }
 
-      ["panel-options", "panel-auth", "panel-tracks", "panel-measure"].forEach(pid => {
+      ["panel-options", "panel-auth", "panel-tracks", "panel-measure", "panel-stats"].forEach(pid => {
         document.getElementById(pid).classList.remove("open");
       });
       document.getElementById("panel-poi-form").classList.add("open");
@@ -1286,7 +2011,7 @@
       cleanupDraftPoi(true);
       updateMenuButtonLabel();
       if (!silent) {
-        // Necháme čistou mapu
+        // mapa zůstává volná
       }
     }
 
@@ -1454,11 +2179,12 @@
       poisById.delete(id);
       hiddenPoiIds.delete(id);
       renderTracksList();
+      updateStats();
       showToast("Špendlík smazán.");
     };
 
     // =========================================================================
-    // MĚŘENÍ VZDÁLENOSTI A PLÁNOVÁNÍ TRASY (Styl Google Map + Ukládání)
+    // MĚŘENÍ VZDÁLENOSTI A PLÁNOVÁNÍ TRASY (+ Živý počítač nových hexů)
     // =========================================================================
     const measurePoints = [];
     const measureLayer = L.layerGroup();
@@ -1521,6 +2247,15 @@
       const countLabel = formatPointCount(measurePoints.length);
       document.getElementById("measure-meta").textContent =
         measurePoints.length >= 2 ? `${formatWalkTime(totalMeters)} • ${countLabel}` : countLabel;
+
+      // Výpočet a živé zvýraznění nových neprojitých hexů
+      const { newIds, totalCount } = computeMeasureIntersectedHexes();
+      applyMeasureHexHighlights(newIds);
+
+      const badgeEl = document.getElementById("measure-new-hexes");
+      badgeEl.textContent = formatNewHexLabel(newIds.size);
+      badgeEl.classList.toggle("has-new", newIds.size > 0);
+      document.getElementById("measure-total-hexes").textContent = `Protíná celkem: ${totalCount}`;
 
       document.getElementById("btn-measure-undo").disabled = measurePoints.length === 0;
       document.getElementById("btn-measure-clear").disabled = measurePoints.length === 0;
@@ -1653,7 +2388,7 @@
           btnEdit.textContent = "✏️ Úpravy: VYP";
           btnEdit.classList.remove("edit-on");
         }
-        ["panel-options", "panel-auth", "panel-tracks", "panel-poi-form"].forEach(pid => {
+        ["panel-options", "panel-auth", "panel-tracks", "panel-poi-form", "panel-stats"].forEach(pid => {
           document.getElementById(pid).classList.remove("open");
         });
         panel.classList.add("open");
@@ -1668,6 +2403,7 @@
       } else {
         panel.classList.remove("open");
         if (map.hasLayer(measureLayer)) map.removeLayer(measureLayer);
+        applyMeasureHexHighlights(new Set());
       }
       updateMenuButtonLabel();
     }
@@ -2041,6 +2777,7 @@ ${ptsXml}
       hiddenPoiIds.forEach(id => { if (!poisById.has(id)) hiddenPoiIds.delete(id); });
 
       renderTracksList();
+      updateStats();
       syncLayerOrder();
     }
 
@@ -2223,6 +2960,7 @@ ${ptsXml}
         updateMeasureTitle();
       }
       renderTracksList();
+      updateStats();
       showToast(kind === "planned" ? "Plán smazán." : "Trasa smazána.");
     };
 
@@ -2432,9 +3170,14 @@ ${ptsXml}
     });
 
     // =========================================================================
-    // VOLBY (Rychlost chůze + Ladění barev mlhy)
+    // VOLBY (Podklad + Rychlost chůze + Ladění barev mlhy)
     // =========================================================================
     function syncOptionInputs() {
+      const bm = styleConfig.baseMap || "osm";
+      document.querySelectorAll(".basemap-btn").forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.basemap === bm);
+      });
+
       const speed = Number(styleConfig.walkSpeedKmh) || 4.8;
       document.getElementById("inp-speed").value = speed;
       document.getElementById("lbl-speed").textContent = formatSpeedLabel(speed);
@@ -2453,14 +3196,23 @@ ${ptsXml}
     }
 
     function updateStyleConfig(partial) {
+      const baseMapChanged = partial.baseMap && partial.baseMap !== styleConfig.baseMap;
       Object.assign(styleConfig, partial);
       localStorage.setItem("brno_hex_style", JSON.stringify(styleConfig));
       syncOptionInputs();
+      if (baseMapChanged) {
+        applyBaseMap(styleConfig.baseMap);
+      }
       refreshAllHexStyles();
-      if (measurePoints.length > 0) {
+      if (measureMode && measurePoints.length > 0) {
         updateMeasureLineAndStats();
       }
     }
+
+    window.setBaseMap = (key) => {
+      if (!BASE_MAPS[key]) return;
+      updateStyleConfig({ baseMap: key });
+    };
 
     window.setWalkSpeed = (kmh) => {
       updateStyleConfig({ walkSpeedKmh: Number(kmh) });
