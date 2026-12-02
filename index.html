@@ -13,6 +13,7 @@
       --muted: #6b7280;
       --blue: #4C72B0;
       --orange: #DD8452;
+      --green: #16a34a;
       --danger: #dc2626;
       --border: #e5e7eb;
       --shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
@@ -20,6 +21,7 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body, #map { width: 100%; height: 100%; font-family: system-ui, -apple-system, sans-serif; color: var(--text); }
+    #map.measuring { cursor: crosshair; }
 
     /* Horní lišta se statistikou */
     .stats-pill {
@@ -68,11 +70,13 @@
       -webkit-tap-highlight-color: transparent;
     }
     .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
     .btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
     .btn.edit-on { background: var(--orange); color: #fff; border-color: var(--orange); }
+    .btn.measure-on { background: #111827; color: #fff; border-color: #111827; }
     .btn.hidden { display: none; }
 
-    /* Vyskakovací panely (Barvy / Přihlášení / Správa tras) */
+    /* Vyskakovací panely (Barvy / Přihlášení / Správa tras / Měření) */
     .panel {
       position: fixed;
       bottom: 16px;
@@ -209,6 +213,84 @@
     .icon-btn:hover { background: #e5e7eb; }
     .icon-btn.del:hover { background: #fee2e2; color: var(--danger); }
 
+    /* Panel měření vzdálenosti */
+    .measure-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .measure-dist {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .measure-meta {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+    }
+    .measure-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+    .measure-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .measure-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 7px 8px;
+      font-size: 12px;
+      box-shadow: none;
+    }
+
+    /* Body měření na mapě (velký dotykový hitbox pro mobil) */
+    .measure-icon-wrap {
+      background: transparent;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .measure-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #111827;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s;
+    }
+    .measure-dot.start {
+      border-color: var(--green);
+    }
+    .measure-dot.end {
+      border-color: var(--orange);
+    }
+    .measure-icon-wrap:hover .measure-dot {
+      transform: scale(1.2);
+    }
+    .measure-mid {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid var(--blue);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      opacity: 0.85;
+      transition: transform 0.1s, opacity 0.1s;
+    }
+    .measure-icon-wrap:hover .measure-mid {
+      transform: scale(1.3);
+      opacity: 1;
+    }
+
     /* Notifikace dole */
     .toast {
       position: fixed;
@@ -244,10 +326,31 @@
     <button id="btn-fog" class="btn active" title="Přepnout režim mlhy">🌫️ Mlha</button>
     <button id="btn-tracks" class="btn active" title="Zobrazit/skrýt všechny trasy">〰️ Trasy (0)</button>
     <button id="btn-track-mgr" class="btn" title="Seznam, nahrání a mazání tras">📋 Správa tras</button>
+    <button id="btn-measure" class="btn" title="Měření vzdálenosti a plánování trasy">📏 Měření</button>
     <button id="btn-style" class="btn" title="Ladění barev mlhy">🎨 Barvy</button>
     <button id="btn-edit" class="btn hidden" title="Zapnout/vypnout klikání na hexy">✏️ Úpravy: VYP</button>
     <button id="btn-auth" class="btn" title="Přihlásit se pro úpravy">🔒 Přihlásit</button>
     <input id="gpx-input" type="file" accept=".gpx" multiple style="display:none" />
+  </div>
+
+  <!-- Panel pro měření vzdálenosti -->
+  <div id="panel-measure" class="panel">
+    <div class="panel-header">
+      <span>Měření vzdálenosti</span>
+      <button class="close-x" onclick="setMeasureMode(false)">✕</button>
+    </div>
+    <div class="measure-summary">
+      <div class="measure-dist" id="measure-dist">0 m</div>
+      <div class="measure-meta" id="measure-meta">0 bodů</div>
+    </div>
+    <div class="measure-hint">
+      Klik do mapy: přidat bod • Tažení: posun / vložení mezi body • Klik na bod: smazat
+    </div>
+    <div class="measure-actions">
+      <button id="btn-measure-undo" class="btn" disabled title="Odebrat poslední bod">↩️ Zpět</button>
+      <button id="btn-measure-clear" class="btn" disabled title="Vymazat všechny body">🗑️ Vymazat</button>
+      <button id="btn-measure-gpx" class="btn active" disabled title="Stáhnout naplánovanou trasu jako GPX">⬇️ GPX</button>
+    </div>
   </div>
 
   <!-- Panel pro správu tras -->
@@ -333,6 +436,7 @@
     let hexLayer = null;
     let currentUser = null;
     let editMode = false;
+    let measureMode = false;
 
     // 3 režimy: 'fog' (mlha) -> 'grid' (jen mřížka) -> 'clean' (čistá mapa)
     let fogMode = "fog";
@@ -385,7 +489,10 @@
     }
 
     function togglePanel(id, forceState) {
-      ["panel-style", "panel-auth", "panel-tracks"].forEach(pid => {
+      if (id !== "panel-measure" && measureMode) {
+        setMeasureMode(false);
+      }
+      ["panel-style", "panel-auth", "panel-tracks", "panel-measure"].forEach(pid => {
         const el = document.getElementById(pid);
         if (pid === id) {
           const open = forceState !== undefined ? forceState : !el.classList.contains("open");
@@ -436,6 +543,10 @@
       if (!map.hasLayer(hexLayer)) {
         hexLayer.addTo(map);
         if (tracksVisible) tracksLayer.bringToFront();
+        if (measureMode) {
+          measureLineBg.bringToFront();
+          measureLineFg.bringToFront();
+        }
       }
       hexLayersById.forEach((layer, id) => layer.setStyle(getHexStyle(id)));
     }
@@ -487,6 +598,7 @@
     }
 
     async function handleHexClick(h3Index, layer) {
+      if (measureMode) return;
       if (!currentUser) {
         showToast("Pro úpravy se nejdřív přihlaste (🔒).");
         return;
@@ -518,6 +630,262 @@
         showToast("Nepodařilo se uložit změnu do databáze.");
       }
     }
+
+    // =========================================================================
+    // MĚŘENÍ VZDÁLENOSTI A PLÁNOVÁNÍ TRASY (Styl Google Map)
+    // =========================================================================
+    const measurePoints = [];
+    const measureLayer = L.layerGroup();
+    const measureLineBg = L.polyline([], {
+      color: "#ffffff",
+      weight: 6,
+      opacity: 0.9,
+      interactive: false
+    }).addTo(measureLayer);
+    const measureLineFg = L.polyline([], {
+      color: "#111827",
+      weight: 3,
+      opacity: 0.95,
+      dashArray: "7, 6",
+      interactive: false
+    }).addTo(measureLayer);
+    const measureVertices = L.layerGroup().addTo(measureLayer);
+    const measureMidpoints = L.layerGroup().addTo(measureLayer);
+
+    let lastMeasureDragTime = 0;
+
+    function formatDistance(meters) {
+      if (meters < 1000) return `${Math.round(meters)} m`;
+      return `${(meters / 1000).toFixed(2).replace(".", ",")} km`;
+    }
+
+    function formatWalkTime(meters) {
+      // Orientační chůze 4,8 km/h = 80 m/min
+      const mins = Math.round(meters / 80);
+      if (mins < 60) return `~${mins} min chůze`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `~${h} h ${m} min chůze`;
+    }
+
+    function formatPointCount(n) {
+      if (n === 1) return "1 bod";
+      if (n >= 2 && n <= 4) return `${n} body`;
+      return `${n} bodů`;
+    }
+
+    function updateMeasureLineAndStats() {
+      measureLineBg.setLatLngs(measurePoints);
+      measureLineFg.setLatLngs(measurePoints);
+
+      let totalMeters = 0;
+      for (let i = 0; i < measurePoints.length - 1; i++) {
+        totalMeters += map.distance(measurePoints[i], measurePoints[i + 1]);
+      }
+
+      document.getElementById("measure-dist").textContent = formatDistance(totalMeters);
+      const countLabel = formatPointCount(measurePoints.length);
+      document.getElementById("measure-meta").textContent =
+        measurePoints.length >= 2 ? `${formatWalkTime(totalMeters)} • ${countLabel}` : countLabel;
+
+      document.getElementById("btn-measure-undo").disabled = measurePoints.length === 0;
+      document.getElementById("btn-measure-clear").disabled = measurePoints.length === 0;
+      document.getElementById("btn-measure-gpx").disabled = measurePoints.length < 2;
+    }
+
+    function renderMeasureAll() {
+      updateMeasureLineAndStats();
+      measureVertices.clearLayers();
+      measureMidpoints.clearLayers();
+
+      // Kumulativní vzdálenosti pro popisek při najetí myší
+      const cumDist = [0];
+      for (let i = 1; i < measurePoints.length; i++) {
+        cumDist.push(cumDist[i - 1] + map.distance(measurePoints[i - 1], measurePoints[i]));
+      }
+
+      // 1. Hlavní body (přetahovatelné, kliknutím smazatelné)
+      measurePoints.forEach((latlng, idx) => {
+        let dotClass = "measure-dot";
+        if (idx === 0) dotClass += " start";
+        else if (idx === measurePoints.length - 1 && measurePoints.length > 1) dotClass += " end";
+
+        const icon = L.divIcon({
+          className: "measure-icon-wrap",
+          html: `<div class="${dotClass}"></div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+
+        const marker = L.marker(latlng, {
+          draggable: true,
+          icon,
+          zIndexOffset: 200
+        }).addTo(measureVertices);
+
+        const tipLabel = idx === 0 ? "Start" : formatDistance(cumDist[idx]);
+        marker.bindTooltip(tipLabel, { direction: "top", offset: [0, -10] });
+
+        marker.on("dragstart", () => {
+          measureMidpoints.clearLayers();
+        });
+
+        marker.on("drag", (e) => {
+          measurePoints[idx] = e.target.getLatLng();
+          updateMeasureLineAndStats();
+        });
+
+        marker.on("dragend", (e) => {
+          measurePoints[idx] = e.target.getLatLng();
+          lastMeasureDragTime = Date.now();
+          renderMeasureAll();
+        });
+
+        marker.on("click", (e) => {
+          L.DomEvent.stopPropagation(e);
+          if (Date.now() - lastMeasureDragTime < 300) return;
+          measurePoints.splice(idx, 1);
+          renderMeasureAll();
+        });
+      });
+
+      // 2. Mezibody v půlce každého úseku (tažením nebo kliknutím vloží nový bod)
+      for (let i = 0; i < measurePoints.length - 1; i++) {
+        const p1 = measurePoints[i];
+        const p2 = measurePoints[i + 1];
+        const midLatLng = L.latLng((p1.lat + p2.lat) / 2, (p1.lng + p2.lng) / 2);
+
+        const midIcon = L.divIcon({
+          className: "measure-icon-wrap",
+          html: `<div class="measure-mid"></div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+
+        const midMarker = L.marker(midLatLng, {
+          draggable: true,
+          icon: midIcon,
+          zIndexOffset: 100
+        }).addTo(measureMidpoints);
+
+        let insertedIdx = -1;
+
+        midMarker.on("dragstart", (e) => {
+          insertedIdx = i + 1;
+          measurePoints.splice(insertedIdx, 0, e.target.getLatLng());
+          updateMeasureLineAndStats();
+        });
+
+        midMarker.on("drag", (e) => {
+          if (insertedIdx !== -1) {
+            measurePoints[insertedIdx] = e.target.getLatLng();
+            updateMeasureLineAndStats();
+          }
+        });
+
+        midMarker.on("dragend", (e) => {
+          if (insertedIdx !== -1) {
+            measurePoints[insertedIdx] = e.target.getLatLng();
+            insertedIdx = -1;
+          }
+          lastMeasureDragTime = Date.now();
+          renderMeasureAll();
+        });
+
+        midMarker.on("click", (e) => {
+          L.DomEvent.stopPropagation(e);
+          if (Date.now() - lastMeasureDragTime < 300) return;
+          measurePoints.splice(i + 1, 0, midLatLng);
+          renderMeasureAll();
+        });
+      }
+    }
+
+    function setMeasureMode(active) {
+      measureMode = active;
+      const btn = document.getElementById("btn-measure");
+      const mapEl = document.getElementById("map");
+      const panel = document.getElementById("panel-measure");
+
+      btn.classList.toggle("measure-on", active);
+      mapEl.classList.toggle("measuring", active);
+
+      if (active) {
+        // Vypnout režim přebarvování hexů, aby se režimy nebily
+        if (editMode) {
+          editMode = false;
+          const btnEdit = document.getElementById("btn-edit");
+          btnEdit.textContent = "✏️ Úpravy: VYP";
+          btnEdit.classList.remove("edit-on");
+        }
+        // Zavřít ostatní panely a otevřít panel měření
+        ["panel-style", "panel-auth", "panel-tracks"].forEach(pid => {
+          document.getElementById(pid).classList.remove("open");
+        });
+        panel.classList.add("open");
+
+        if (!map.hasLayer(measureLayer)) measureLayer.addTo(map);
+        renderMeasureAll();
+        measureLineBg.bringToFront();
+        measureLineFg.bringToFront();
+      } else {
+        panel.classList.remove("open");
+        if (map.hasLayer(measureLayer)) map.removeLayer(measureLayer);
+      }
+    }
+
+    window.setMeasureMode = setMeasureMode;
+
+    map.on("click", (e) => {
+      if (!measureMode) return;
+      if (Date.now() - lastMeasureDragTime < 300) return;
+      measurePoints.push(e.latlng);
+      renderMeasureAll();
+    });
+
+    document.getElementById("btn-measure").addEventListener("click", () => {
+      setMeasureMode(!measureMode);
+    });
+
+    document.getElementById("btn-measure-undo").addEventListener("click", () => {
+      if (measurePoints.length === 0) return;
+      measurePoints.pop();
+      renderMeasureAll();
+    });
+
+    document.getElementById("btn-measure-clear").addEventListener("click", () => {
+      measurePoints.length = 0;
+      renderMeasureAll();
+    });
+
+    document.getElementById("btn-measure-gpx").addEventListener("click", () => {
+      if (measurePoints.length < 2) return;
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const ptsXml = measurePoints
+        .map(p => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"></trkpt>`)
+        .join("\n");
+
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Brnenske Chodidlo" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Plánovaná trasa ${dateStamp}</name>
+    <trkseg>
+${ptsXml}
+    </trkseg>
+  </trk>
+</gpx>`;
+
+      const blob = new Blob([gpx], { type: "application/gpx+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `planovana-trasa-${dateStamp}.gpx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("GPX soubor stažen.");
+    });
 
     // =========================================================================
     // SPRÁVA TRAS (Načtení, seznam, zaměření, přejmenování, smazání, GPX)
@@ -629,7 +997,6 @@
       const track = tracksById.get(id);
       if (!track) return;
 
-      // Pokud byla trasa nebo celá vrstva skrytá, automaticky ji zobrazíme
       if (!tracksVisible) {
         tracksVisible = true;
         document.getElementById("btn-tracks").classList.add("active");
@@ -792,6 +1159,10 @@
       if (tracksVisible) {
         tracksLayer.addTo(map);
         tracksLayer.bringToFront();
+        if (measureMode) {
+          measureLineBg.bringToFront();
+          measureLineFg.bringToFront();
+        }
       } else {
         map.removeLayer(tracksLayer);
       }
@@ -799,6 +1170,7 @@
 
     document.getElementById("btn-edit").addEventListener("click", (e) => {
       editMode = !editMode;
+      if (editMode && measureMode) setMeasureMode(false);
       e.currentTarget.textContent = editMode ? "✏️ Úpravy: ZAP" : "✏️ Úpravy: VYP";
       e.currentTarget.classList.toggle("edit-on", editMode);
       showToast(editMode ? "Klikáním na hexy měníte jejich stav." : "Úpravy uzamčeny proti nechtěnému kliknutí.");
