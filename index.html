@@ -14,6 +14,7 @@
       --blue: #4C72B0;
       --orange: #DD8452;
       --purple: #7c3aed;
+      --teal: #0d9488;
       --green: #16a34a;
       --danger: #dc2626;
       --border: #e5e7eb;
@@ -22,7 +23,8 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body, #map { width: 100%; height: 100%; font-family: system-ui, -apple-system, sans-serif; color: var(--text); }
-    #map.measuring { cursor: crosshair; }
+    #map.measuring,
+    #map.placing-poi { cursor: crosshair; }
 
     /* Horní lišta se statistikou */
     .stats-pill {
@@ -87,13 +89,14 @@
     .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
     .btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
     .btn.planned-on { background: var(--purple); color: #fff; border-color: var(--purple); }
+    .btn.poi-on { background: var(--teal); color: #fff; border-color: var(--teal); }
     .btn.edit-on { background: var(--orange); color: #fff; border-color: var(--orange); }
     .btn.measure-on { background: #111827; color: #fff; border-color: #111827; }
     .btn.menu-toggle { font-weight: 700; }
     .btn.menu-toggle.open { background: #1f2937; color: #fff; border-color: #1f2937; }
     .btn.hidden { display: none; }
 
-    /* Vyskakovací panely (Volby / Přihlášení / Správa tras / Měření) */
+    /* Vyskakovací panely (Volby / Přihlášení / Správa tras a bodů / Měření / Špendlík) */
     .panel {
       position: fixed;
       bottom: 16px;
@@ -159,12 +162,19 @@
     .field:last-child { margin-bottom: 0; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .field input[type="email"],
-    .field input[type="password"] {
+    .field input[type="password"],
+    .field input[type="text"],
+    .field textarea {
       width: 100%;
       padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 14px;
+      font-family: inherit;
+    }
+    .field textarea {
+      resize: vertical;
+      min-height: 56px;
     }
     .field input[type="range"] { width: 100%; accent-color: var(--blue); }
     .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -205,10 +215,10 @@
       margin-top: 8px;
     }
 
-    /* Záložky v panelu správy tras */
+    /* Záložky v panelu správy tras a bodů */
     .tabs {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       margin-bottom: 10px;
       background: #f3f4f6;
       padding: 4px;
@@ -221,19 +231,19 @@
       color: var(--muted);
       font-size: 12px;
       font-weight: 700;
-      padding: 7px 8px;
+      padding: 7px 4px;
       border-radius: 7px;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
     }
     .tab-btn.active {
       background: var(--bg);
       color: var(--text);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
     }
-    .tab-btn.active[data-tab="planned"] {
-      color: var(--purple);
-    }
+    .tab-btn.active[data-tab="planned"] { color: var(--purple); }
+    .tab-btn.active[data-tab="pois"] { color: var(--teal); }
 
     /* Rychlé přepínače Vše / Nic */
     .bulk-row {
@@ -250,6 +260,7 @@
     .bulk-links {
       display: flex;
       gap: 6px;
+      flex-shrink: 0;
     }
     .link-btn {
       background: none;
@@ -262,7 +273,7 @@
     }
     .link-btn:hover { text-decoration: underline; }
 
-    /* Seznam tras a plánů */
+    /* Seznam tras, plánů a bodů */
     .track-upload-btn {
       width: 100%;
       justify-content: center;
@@ -292,9 +303,8 @@
       border-radius: 9px;
       background: #f9fafb;
     }
-    .track-item.planned-item {
-      border-left: 3px solid var(--purple);
-    }
+    .track-item.planned-item { border-left: 3px solid var(--purple); }
+    .track-item.poi-item { border-left: 3px solid var(--teal); }
     .track-item input[type="checkbox"] {
       width: 16px;
       height: 16px;
@@ -302,8 +312,14 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-    .track-item.planned-item input[type="checkbox"] {
-      accent-color: var(--purple);
+    .track-item.planned-item input[type="checkbox"] { accent-color: var(--purple); }
+    .track-item.poi-item input[type="checkbox"] { accent-color: var(--teal); }
+    .poi-color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1.5px solid rgba(0, 0, 0, 0.2);
     }
     .track-info {
       flex: 1;
@@ -319,9 +335,13 @@
     }
     .track-info:hover .track-name { color: var(--blue); }
     .track-item.planned-item .track-info:hover .track-name { color: var(--purple); }
+    .track-item.poi-item .track-info:hover .track-name { color: var(--teal); }
     .track-date {
       font-size: 11px;
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .track-actions {
       display: flex;
@@ -339,6 +359,108 @@
     }
     .icon-btn:hover { background: #e5e7eb; }
     .icon-btn.del:hover { background: #fee2e2; color: var(--danger); }
+
+    /* Formulář pro přidání/úpravu špendlíku */
+    .poi-coords-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      color: #115e59;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .poi-coords-bar.unset {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      color: #9a3412;
+    }
+    .poi-gps-btn {
+      background: #ffffff;
+      border: 1px solid currentColor;
+      color: inherit;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .poi-swatches {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .poi-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.1s;
+    }
+    .poi-swatch:hover { transform: scale(1.1); }
+    .poi-swatch.selected {
+      border-color: #111827;
+      transform: scale(1.12);
+    }
+
+    /* Vzhled špendlíku a tooltipu na mapě */
+    .poi-pin-wrap {
+      background: transparent;
+      border: none;
+    }
+    .poi-pin-svg {
+      display: block;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+      transition: transform 0.12s;
+      transform-origin: bottom center;
+    }
+    .poi-pin-wrap:hover .poi-pin-svg {
+      transform: scale(1.12);
+    }
+    .poi-pin-wrap.draft .poi-pin-svg {
+      animation: poi-bounce 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes poi-bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-4px); }
+    }
+    .leaflet-tooltip.poi-tooltip {
+      background: #111827;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .leaflet-tooltip-top.poi-tooltip::before {
+      border-top-color: #111827;
+    }
+    .poi-popup-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+    .poi-popup-note {
+      font-size: 12px;
+      color: #374151;
+      white-space: pre-wrap;
+      margin-bottom: 4px;
+    }
+    .poi-popup-coords {
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
 
     /* Panel měření vzdálenosti */
     .measure-summary {
@@ -454,7 +576,8 @@
       <button id="btn-fog" class="btn active" title="Přepnout režim mlhy">🌫️ Mlha</button>
       <button id="btn-tracks" class="btn active" title="Zobrazit/skrýt projité trasy">〰️ Trasy (0)</button>
       <button id="btn-planned" class="btn planned-on" title="Zobrazit/skrýt naplánované trasy">🧭 Plány (0)</button>
-      <button id="btn-track-mgr" class="btn" title="Správa projitých i naplánovaných tras">📋 Správa tras</button>
+      <button id="btn-pois" class="btn poi-on" title="Zobrazit/skrýt všechny špendlíky">📌 Body (0)</button>
+      <button id="btn-track-mgr" class="btn" title="Správa projitých tras, plánů a špendlíků">📋 Trasy a body</button>
       <button id="btn-measure" class="btn" title="Měření vzdálenosti a plánování trasy">📏 Měření</button>
       <button id="btn-options" class="btn" title="Barvy mlhy a rychlost chůze">⚙️ Volby</button>
       <button id="btn-edit" class="btn hidden" title="Zapnout/vypnout klikání na hexy">✏️ Úpravy: VYP</button>
@@ -484,15 +607,53 @@
     </div>
   </div>
 
-  <!-- Panel pro správu tras (záložky Projité / Naplánované) -->
+  <!-- Panel pro přidání / úpravu špendlíku (POI) -->
+  <div id="panel-poi-form" class="panel">
+    <div class="panel-header">
+      <span class="panel-title-wrap" id="poi-form-title">Nový špendlík</span>
+      <button class="close-x" onclick="closePoiForm()">✕</button>
+    </div>
+    <div id="poi-coords-bar" class="poi-coords-bar unset">
+      <span id="poi-coords-text">Klikněte do mapy pro umístění špendlíku</span>
+      <button type="button" id="btn-poi-gps" class="poi-gps-btn" title="Umístit na mou GPS polohu">📍 Na GPS</button>
+    </div>
+    <form id="poi-form">
+      <div class="field">
+        <label for="inp-poi-name">Název bodu (zobrazí se při najetí myší)</label>
+        <input id="inp-poi-name" type="text" required placeholder="např. Vyhlídka, Hospoda, Bunkr..." />
+      </div>
+      <div class="field">
+        <label for="inp-poi-note">Poznámka (volitelné — zobrazí se po kliknutí)</label>
+        <textarea id="inp-poi-note" placeholder="Krátký popis nebo důvod návštěvy..."></textarea>
+      </div>
+      <div class="field">
+        <label>Barva špendlíku</label>
+        <div class="poi-swatches" id="poi-swatches">
+          <button type="button" class="poi-swatch selected" data-color="#0d9488" style="background:#0d9488" title="Tyrkysová" onclick="selectPoiColor('#0d9488')"></button>
+          <button type="button" class="poi-swatch" data-color="#DD8452" style="background:#DD8452" title="Oranžová" onclick="selectPoiColor('#DD8452')"></button>
+          <button type="button" class="poi-swatch" data-color="#dc2626" style="background:#dc2626" title="Červená" onclick="selectPoiColor('#dc2626')"></button>
+          <button type="button" class="poi-swatch" data-color="#4C72B0" style="background:#4C72B0" title="Modrá" onclick="selectPoiColor('#4C72B0')"></button>
+          <button type="button" class="poi-swatch" data-color="#d97706" style="background:#d97706" title="Zlatá" onclick="selectPoiColor('#d97706')"></button>
+          <button type="button" class="poi-swatch" data-color="#7c3aed" style="background:#7c3aed" title="Fialová" onclick="selectPoiColor('#7c3aed')"></button>
+        </div>
+      </div>
+      <div class="measure-actions" style="margin-top:12px;">
+        <button type="button" class="btn" onclick="closePoiForm()">Zrušit</button>
+        <button type="submit" id="btn-poi-submit" class="btn poi-on" disabled>💾 Uložit bod</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Panel pro správu tras a bodů (záložky Projité / Plány / Body) -->
   <div id="panel-tracks" class="panel">
     <div class="panel-header">
-      <span id="tracks-panel-title">Správa tras</span>
+      <span id="tracks-panel-title">Správa tras a bodů</span>
       <button class="close-x" onclick="togglePanel('panel-tracks', false)">✕</button>
     </div>
     <div class="tabs">
       <button class="tab-btn active" data-tab="walked" onclick="switchTracksTab('walked')" id="tab-walked">Projité (0)</button>
-      <button class="tab-btn" data-tab="planned" onclick="switchTracksTab('planned')" id="tab-planned">Naplánované (0)</button>
+      <button class="tab-btn" data-tab="planned" onclick="switchTracksTab('planned')" id="tab-planned">Plány (0)</button>
+      <button class="tab-btn" data-tab="pois" onclick="switchTracksTab('pois')" id="tab-pois">Body (0)</button>
     </div>
 
     <div id="tab-pane-walked">
@@ -519,6 +680,20 @@
       </div>
       <div id="planned-list" class="track-list">
         <div class="track-empty">Zatím nejsou uložené žádné plány.</div>
+      </div>
+    </div>
+
+    <div id="tab-pane-pois" style="display:none">
+      <button id="btn-add-poi" class="btn poi-on track-upload-btn hidden">📌 Přidat špendlík do mapy</button>
+      <div class="bulk-row" id="pois-bulk-row">
+        <span class="bulk-hint">Klik na název zaměří špendlík</span>
+        <div class="bulk-links">
+          <button class="link-btn" onclick="setAllPoiVisibility(true)">Zobrazit vše</button>
+          <button class="link-btn" onclick="setAllPoiVisibility(false)">Skrýt vše</button>
+        </div>
+      </div>
+      <div id="poi-list" class="track-list">
+        <div class="track-empty">Zatím nejsou přidané žádné špendlíky.</div>
       </div>
     </div>
   </div>
@@ -608,15 +783,25 @@
     const exploredSet = new Set();
     const hexLayersById = new Map();
 
-    // Projité trasy (GPX) vs. Naplánované trasy (uložené z měření)
+    // Projité trasy (GPX), Naplánované trasy a Špendlíky (POI)
     const tracksById = new Map();
     const hiddenTrackIds = new Set();
 
     const plannedById = new Map();
     const hiddenPlannedIds = new Set();
 
+    const poisById = new Map();
+    const hiddenPoiIds = new Set();
+
     let activeTracksTab = "walked";
     let editingPlanId = null;
+
+    // Stav pro přidávání / úpravu špendlíku
+    let poiMode = false;
+    let editingPoiId = null;
+    let draftPoiLatLng = null;
+    let draftPoiMarker = null;
+    let draftPoiColor = "#0d9488";
 
     let totalHexes = 0;
     let hexLayer = null;
@@ -629,6 +814,7 @@
     let fogMode = "fog";
     let tracksVisible = true;
     let plannedVisible = true;
+    let poisVisible = true;
 
     const defaultStyle = {
       fogColor: "#2b2d42",
@@ -664,6 +850,7 @@
 
     const tracksLayer = L.featureGroup().addTo(map);
     const plannedLayer = L.featureGroup().addTo(map);
+    const poisLayer = L.featureGroup().addTo(map);
 
     // =========================================================================
     // POMOCNÉ FUNKCE UI, MENU A POŘADÍ VRSTEV
@@ -689,6 +876,8 @@
       const btn = document.getElementById("btn-menu");
       if (menuOpen) {
         btn.textContent = "✕ Menu";
+      } else if (poiMode) {
+        btn.textContent = "☰ Menu • 📌";
       } else if (editMode) {
         btn.textContent = "☰ Menu • ✏️";
       } else if (measureMode) {
@@ -714,8 +903,11 @@
       if (id !== "panel-measure" && measureMode) {
         setMeasureMode(false);
       }
+      if (id !== "panel-poi-form" && poiMode) {
+        closePoiForm(true);
+      }
       let openedNow = false;
-      ["panel-options", "panel-auth", "panel-tracks", "panel-measure"].forEach(pid => {
+      ["panel-options", "panel-auth", "panel-tracks", "panel-measure", "panel-poi-form"].forEach(pid => {
         const el = document.getElementById(pid);
         if (pid === id) {
           const open = forceState !== undefined ? forceState : !el.classList.contains("open");
@@ -725,7 +917,6 @@
           el.classList.remove("open");
         }
       });
-      // Na telefonu při otevření spodního panelu menu sbalíme, aby nepřekrývalo obrazovku
       if (openedNow && window.innerWidth <= 768) {
         setMenuOpen(false);
       }
@@ -865,7 +1056,7 @@
     }
 
     async function handleHexClick(h3Index, layer) {
-      if (measureMode) return;
+      if (measureMode || poiMode) return;
       if (!currentUser) {
         showToast("Pro úpravy se nejdřív přihlaste (🔒).");
         return;
@@ -897,6 +1088,374 @@
         showToast("Nepodařilo se uložit změnu do databáze.");
       }
     }
+
+    // =========================================================================
+    // ŠPENDLÍKY / POINTS OF INTEREST (POI)
+    // =========================================================================
+    function createPinIcon(color, isDraft = false) {
+      const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color || "") ? color : "#0d9488";
+      const svg = `
+        <svg class="poi-pin-svg" width="28" height="36" viewBox="0 0 28 36" xmlns="http://www.w3.org/2000/svg">
+          <path d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14C1.5 23.2 14 34.5 14 34.5C14 34.5 26.5 23.2 26.5 14C26.5 7.1 20.9 1.5 14 1.5Z"
+                fill="${safeColor}" stroke="#ffffff" stroke-width="2.2" />
+          <circle cx="14" cy="13.5" r="4.8" fill="#ffffff" />
+        </svg>`;
+      return L.divIcon({
+        className: isDraft ? "poi-pin-wrap draft" : "poi-pin-wrap",
+        html: svg,
+        iconSize: [28, 36],
+        iconAnchor: [14, 34],
+        tooltipAnchor: [0, -32],
+        popupAnchor: [0, -32]
+      });
+    }
+
+    function buildPoiPopupHtml(poi) {
+      const noteHtml = poi.note
+        ? `<div class="poi-popup-note">${escapeHtml(poi.note)}</div>`
+        : "";
+      const coordsStr = `${poi.latlng.lat.toFixed(5)}, ${poi.latlng.lng.toFixed(5)}`;
+      return `
+        <div class="poi-popup-title">${escapeHtml(poi.name)}</div>
+        ${noteHtml}
+        <div class="poi-popup-coords">${coordsStr}</div>
+      `;
+    }
+
+    function createPoiMarker(poi) {
+      const marker = L.marker(poi.latlng, {
+        icon: createPinIcon(poi.color, false),
+        riseOnHover: true
+      });
+
+      // Název bodu se zobrazí při přejetí myší
+      marker.bindTooltip(escapeHtml(poi.name), {
+        direction: "top",
+        offset: [0, -2],
+        opacity: 0.96,
+        className: "poi-tooltip"
+      });
+
+      // Kliknutí zobrazí detail (včetně poznámky na mobilu)
+      marker.bindPopup(buildPoiPopupHtml(poi), { maxWidth: 240 });
+
+      marker.on("click", (e) => {
+        if (measureMode) {
+          marker.closePopup();
+          L.DomEvent.stopPropagation(e);
+          if (Date.now() - lastMeasureDragTime >= 300) {
+            measurePoints.push(poi.latlng);
+            renderMeasureAll();
+          }
+          return;
+        }
+        if (poiMode) {
+          marker.closePopup();
+          L.DomEvent.stopPropagation(e);
+          setDraftPoiLocation(e.latlng);
+        }
+      });
+
+      return marker;
+    }
+
+    function updateDraftPoiUI() {
+      const bar = document.getElementById("poi-coords-bar");
+      const textEl = document.getElementById("poi-coords-text");
+      const submitBtn = document.getElementById("btn-poi-submit");
+
+      if (draftPoiLatLng) {
+        bar.classList.remove("unset");
+        textEl.textContent = `Poloha: ${draftPoiLatLng.lat.toFixed(5)}, ${draftPoiLatLng.lng.toFixed(5)} (lze přetáhnout)`;
+        submitBtn.disabled = false;
+      } else {
+        bar.classList.add("unset");
+        textEl.textContent = "Klikněte do mapy pro umístění špendlíku";
+        submitBtn.disabled = true;
+      }
+    }
+
+    function setDraftPoiLocation(latlng) {
+      draftPoiLatLng = L.latLng(latlng.lat, latlng.lng);
+
+      if (!draftPoiMarker) {
+        draftPoiMarker = L.marker(draftPoiLatLng, {
+          draggable: true,
+          icon: createPinIcon(draftPoiColor, true),
+          zIndexOffset: 500
+        }).addTo(map);
+
+        draftPoiMarker.on("drag", (e) => {
+          draftPoiLatLng = e.target.getLatLng();
+          updateDraftPoiUI();
+        });
+        draftPoiMarker.on("dragend", (e) => {
+          draftPoiLatLng = e.target.getLatLng();
+          updateDraftPoiUI();
+        });
+      } else {
+        draftPoiMarker.setLatLng(draftPoiLatLng);
+        draftPoiMarker.setIcon(createPinIcon(draftPoiColor, true));
+      }
+
+      updateDraftPoiUI();
+    }
+
+    window.selectPoiColor = (color) => {
+      draftPoiColor = color;
+      document.querySelectorAll(".poi-swatch").forEach(btn => {
+        btn.classList.toggle("selected", btn.dataset.color.toLowerCase() === color.toLowerCase());
+      });
+      if (draftPoiMarker) {
+        draftPoiMarker.setIcon(createPinIcon(draftPoiColor, true));
+      }
+    };
+
+    function openPoiForm(existingPoi = null) {
+      if (!currentUser) {
+        showToast("Pro správu špendlíků se nejdřív přihlaste (🔒).");
+        return;
+      }
+
+      // Vypnout ostatní editační režimy
+      if (editMode) {
+        editMode = false;
+        const btnEdit = document.getElementById("btn-edit");
+        btnEdit.textContent = "✏️ Úpravy: VYP";
+        btnEdit.classList.remove("edit-on");
+      }
+      if (measureMode) setMeasureMode(false);
+
+      // Pokud už předtím probíhala úprava jiného bodu, vyčistit ji
+      cleanupDraftPoi(true);
+
+      poiMode = true;
+      editingPoiId = existingPoi ? existingPoi.id : null;
+      document.getElementById("map").classList.add("placing-poi");
+
+      document.getElementById("poi-form-title").textContent = existingPoi
+        ? `Upravit špendlík`
+        : "Nový špendlík";
+      document.getElementById("btn-poi-submit").textContent = existingPoi
+        ? "💾 Uložit změny"
+        : "💾 Uložit bod";
+      document.getElementById("inp-poi-name").value = existingPoi ? existingPoi.name : "";
+      document.getElementById("inp-poi-note").value = existingPoi ? existingPoi.note : "";
+      window.selectPoiColor(existingPoi ? existingPoi.color : "#0d9488");
+
+      if (existingPoi) {
+        // Dočasně skryjeme uložený marker a zobrazíme přetahovatelný náhled
+        if (poisLayer.hasLayer(existingPoi.marker)) {
+          poisLayer.removeLayer(existingPoi.marker);
+        }
+        setDraftPoiLocation(existingPoi.latlng);
+        map.setView(existingPoi.latlng, Math.max(map.getZoom(), 15));
+      } else {
+        draftPoiLatLng = null;
+        updateDraftPoiUI();
+      }
+
+      ["panel-options", "panel-auth", "panel-tracks", "panel-measure"].forEach(pid => {
+        document.getElementById(pid).classList.remove("open");
+      });
+      document.getElementById("panel-poi-form").classList.add("open");
+
+      if (window.innerWidth <= 768) setMenuOpen(false);
+      updateMenuButtonLabel();
+    }
+
+    function cleanupDraftPoi(restoreEditedMarker = true) {
+      if (draftPoiMarker) {
+        map.removeLayer(draftPoiMarker);
+        draftPoiMarker = null;
+      }
+      if (restoreEditedMarker && editingPoiId !== null) {
+        const prev = poisById.get(editingPoiId);
+        if (prev && !hiddenPoiIds.has(prev.id) && !poisLayer.hasLayer(prev.marker)) {
+          prev.marker.addTo(poisLayer);
+        }
+      }
+      draftPoiLatLng = null;
+      editingPoiId = null;
+    }
+
+    function closePoiForm(silent = false) {
+      poiMode = false;
+      document.getElementById("map").classList.remove("placing-poi");
+      document.getElementById("panel-poi-form").classList.remove("open");
+      cleanupDraftPoi(true);
+      updateMenuButtonLabel();
+      if (!silent) {
+        // Necháme čistou mapu
+      }
+    }
+
+    window.closePoiForm = closePoiForm;
+
+    document.getElementById("btn-add-poi").addEventListener("click", () => openPoiForm(null));
+
+    document.getElementById("btn-poi-gps").addEventListener("click", () => {
+      if (gpsMarker) {
+        const ll = gpsMarker.getLatLng();
+        setDraftPoiLocation(ll);
+        map.setView(ll, Math.max(map.getZoom(), 16));
+        return;
+      }
+      if (!navigator.geolocation) {
+        showToast("Prohlížeč nepodporuje GPS polohu.");
+        return;
+      }
+      showToast("Zjišťuji GPS polohu...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
+          setDraftPoiLocation(ll);
+          map.setView(ll, Math.max(map.getZoom(), 16));
+        },
+        (err) => {
+          console.error(err);
+          showToast("GPS nedostupné.");
+        },
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    });
+
+    document.getElementById("poi-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !draftPoiLatLng) return;
+
+      const name = document.getElementById("inp-poi-name").value.trim();
+      const note = document.getElementById("inp-poi-note").value.trim();
+      if (!name) return;
+
+      const geojson = {
+        type: "Feature",
+        properties: {
+          kind: "poi",
+          color: draftPoiColor,
+          note
+        },
+        geometry: {
+          type: "Point",
+          coordinates: [
+            Number(draftPoiLatLng.lng.toFixed(6)),
+            Number(draftPoiLatLng.lat.toFixed(6))
+          ]
+        }
+      };
+
+      const isEdit = editingPoiId !== null;
+      const targetId = editingPoiId;
+
+      const { error } = isEdit
+        ? await sb.from("tracks").update({ name, geojson }).eq("id", targetId)
+        : await sb.from("tracks").insert({ name, geojson });
+
+      if (error) {
+        console.error(error);
+        showToast("Nepodařilo se uložit špendlík do databáze.");
+        return;
+      }
+
+      if (!poisVisible) {
+        poisVisible = true;
+        document.getElementById("btn-pois").classList.add("poi-on");
+        poisLayer.addTo(map);
+      }
+
+      poiMode = false;
+      document.getElementById("map").classList.remove("placing-poi");
+      document.getElementById("panel-poi-form").classList.remove("open");
+      cleanupDraftPoi(false);
+      updateMenuButtonLabel();
+
+      await loadTracksFromCloud();
+      showToast(isEdit ? `Špendlík "${name}" upraven.` : `Špendlík "${name}" uložen.`);
+    });
+
+    window.toggleSinglePoi = (id, show) => {
+      const poi = poisById.get(id);
+      if (!poi) return;
+
+      if (show) {
+        hiddenPoiIds.delete(id);
+        if (!poisLayer.hasLayer(poi.marker)) poi.marker.addTo(poisLayer);
+        if (!poisVisible) {
+          poisVisible = true;
+          document.getElementById("btn-pois").classList.add("poi-on");
+          poisLayer.addTo(map);
+        }
+      } else {
+        hiddenPoiIds.add(id);
+        if (poisLayer.hasLayer(poi.marker)) poisLayer.removeLayer(poi.marker);
+      }
+      updateRouteCounters();
+    };
+
+    window.setAllPoiVisibility = (show) => {
+      poisById.forEach(poi => {
+        if (show) {
+          hiddenPoiIds.delete(poi.id);
+          if (!poisLayer.hasLayer(poi.marker)) poi.marker.addTo(poisLayer);
+        } else {
+          hiddenPoiIds.add(poi.id);
+          if (poisLayer.hasLayer(poi.marker)) poisLayer.removeLayer(poi.marker);
+        }
+      });
+
+      if (show && !poisVisible) {
+        poisVisible = true;
+        document.getElementById("btn-pois").classList.add("poi-on");
+        poisLayer.addTo(map);
+      }
+
+      renderTracksList();
+    };
+
+    window.focusPoi = (id) => {
+      const poi = poisById.get(id);
+      if (!poi) return;
+
+      if (!poisVisible) {
+        poisVisible = true;
+        document.getElementById("btn-pois").classList.add("poi-on");
+        poisLayer.addTo(map);
+      }
+      if (hiddenPoiIds.has(id)) {
+        window.toggleSinglePoi(id, true);
+        renderTracksList();
+      }
+
+      map.setView(poi.latlng, Math.max(map.getZoom(), 16));
+      poi.marker.openPopup();
+    };
+
+    window.editPoi = (id) => {
+      const poi = poisById.get(id);
+      if (!poi) return;
+      openPoiForm(poi);
+    };
+
+    window.deletePoi = async (id) => {
+      if (!currentUser) return;
+      const poi = poisById.get(id);
+      if (!poi) return;
+
+      if (!confirm(`Opravdu smazat špendlík "${poi.name}"?`)) return;
+
+      const { error } = await sb.from("tracks").delete().eq("id", id);
+      if (error) {
+        console.error(error);
+        showToast("Nepodařilo se smazat špendlík.");
+        return;
+      }
+
+      if (poisLayer.hasLayer(poi.marker)) poisLayer.removeLayer(poi.marker);
+      poisById.delete(id);
+      hiddenPoiIds.delete(id);
+      renderTracksList();
+      showToast("Špendlík smazán.");
+    };
 
     // =========================================================================
     // MĚŘENÍ VZDÁLENOSTI A PLÁNOVÁNÍ TRASY (Styl Google Map + Ukládání)
@@ -1087,13 +1646,14 @@
       mapEl.classList.toggle("measuring", active);
 
       if (active) {
+        if (poiMode) closePoiForm(true);
         if (editMode) {
           editMode = false;
           const btnEdit = document.getElementById("btn-edit");
           btnEdit.textContent = "✏️ Úpravy: VYP";
           btnEdit.classList.remove("edit-on");
         }
-        ["panel-options", "panel-auth", "panel-tracks"].forEach(pid => {
+        ["panel-options", "panel-auth", "panel-tracks", "panel-poi-form"].forEach(pid => {
           document.getElementById(pid).classList.remove("open");
         });
         panel.classList.add("open");
@@ -1115,6 +1675,10 @@
     window.setMeasureMode = setMeasureMode;
 
     map.on("click", (e) => {
+      if (poiMode) {
+        setDraftPoiLocation(e.latlng);
+        return;
+      }
       if (!measureMode) return;
       if (Date.now() - lastMeasureDragTime < 300) return;
       measurePoints.push(e.latlng);
@@ -1242,7 +1806,7 @@ ${ptsXml}
     });
 
     // =========================================================================
-    // SPRÁVA PROJITÝCH TRAS I NAPLÁNOVANÝCH TRAS
+    // SPRÁVA PROJITÝCH TRAS, PLÁNŮ A ŠPENDLÍKŮ
     // =========================================================================
     window.switchTracksTab = (tab) => {
       activeTracksTab = tab;
@@ -1251,6 +1815,7 @@ ${ptsXml}
       });
       document.getElementById("tab-pane-walked").style.display = tab === "walked" ? "block" : "none";
       document.getElementById("tab-pane-planned").style.display = tab === "planned" ? "block" : "none";
+      document.getElementById("tab-pane-pois").style.display = tab === "pois" ? "block" : "none";
     };
 
     function updateRouteCounters() {
@@ -1264,7 +1829,13 @@ ${ptsXml}
       const pVis = pTotal - hiddenPlannedIds.size;
       document.getElementById("btn-planned").textContent =
         hiddenPlannedIds.size > 0 ? `🧭 Plány (${pVis}/${pTotal})` : `🧭 Plány (${pTotal})`;
-      document.getElementById("tab-planned").textContent = `Naplánované (${pTotal})`;
+      document.getElementById("tab-planned").textContent = `Plány (${pTotal})`;
+
+      const poiTotal = poisById.size;
+      const poiVis = poiTotal - hiddenPoiIds.size;
+      document.getElementById("btn-pois").textContent =
+        hiddenPoiIds.size > 0 ? `📌 Body (${poiVis}/${poiTotal})` : `📌 Body (${poiTotal})`;
+      document.getElementById("tab-pois").textContent = `Body (${poiTotal})`;
     }
 
     function renderTracksList() {
@@ -1344,6 +1915,46 @@ ${ptsXml}
         });
         plannedContainer.innerHTML = itemsHtml.join("");
       }
+
+      // 3. Špendlíky (POI)
+      const poiContainer = document.getElementById("poi-list");
+      document.getElementById("pois-bulk-row").style.display = poisById.size > 0 ? "flex" : "none";
+
+      if (poisById.size === 0) {
+        poiContainer.innerHTML = `<div class="track-empty">Zatím nejsou přidané žádné špendlíky.${currentUser ? "" : "<br>Pro přidání se přihlaste (🔒)."}</div>`;
+      } else {
+        const itemsHtml = [];
+        poisById.forEach(poi => {
+          const checked = !hiddenPoiIds.has(poi.id) ? "checked" : "";
+          const safeName = escapeHtml(poi.name);
+          const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(poi.color || "") ? poi.color : "#0d9488";
+          const subLine = poi.note
+            ? escapeHtml(poi.note)
+            : (poi.created_at ? new Date(poi.created_at).toLocaleDateString("cs-CZ") : "");
+
+          const adminButtons = currentUser
+            ? `
+              <div class="track-actions">
+                <button class="icon-btn" title="Upravit bod" onclick="editPoi(${poi.id})">✏️</button>
+                <button class="icon-btn del" title="Smazat bod" onclick="deletePoi(${poi.id})">🗑️</button>
+              </div>
+            `
+            : "";
+
+          itemsHtml.push(`
+            <div class="track-item poi-item" style="border-left-color:${safeColor}">
+              <input type="checkbox" ${checked} onchange="toggleSinglePoi(${poi.id}, this.checked)" title="Zobrazit/skrýt tento špendlík" />
+              <span class="poi-color-dot" style="background:${safeColor}"></span>
+              <div class="track-info" onclick="focusPoi(${poi.id})" title="Zaměřit špendlík na mapě">
+                <div class="track-name">${safeName}</div>
+                <div class="track-date">${subLine}</div>
+              </div>
+              ${adminButtons}
+            </div>
+          `);
+        });
+        poiContainer.innerHTML = itemsHtml.join("");
+      }
     }
 
     async function loadTracksFromCloud() {
@@ -1354,7 +1965,7 @@ ${ptsXml}
 
       if (error) {
         console.error(error);
-        showToast("Nepodařilo se načíst trasy.");
+        showToast("Nepodařilo se načíst trasy a body.");
         return;
       }
 
@@ -1362,12 +1973,34 @@ ${ptsXml}
       tracksById.clear();
       plannedLayer.clearLayers();
       plannedById.clear();
+      poisLayer.clearLayers();
+      poisById.clear();
 
       data.forEach(row => {
-        const isPlanned = row.geojson?.properties?.kind === "planned";
-        const distanceMeters = calcGeoJsonDistanceMeters(row.geojson);
+        const kind = row.geojson?.properties?.kind;
+        const geomType = row.geojson?.geometry?.type || row.geojson?.type;
 
-        if (isPlanned) {
+        if (kind === "poi" || geomType === "Point") {
+          const coords = row.geojson?.geometry?.coordinates || row.geojson?.coordinates;
+          if (!Array.isArray(coords) || coords.length < 2) return;
+
+          const poi = {
+            id: row.id,
+            name: row.name,
+            created_at: row.created_at,
+            color: row.geojson?.properties?.color || "#0d9488",
+            note: row.geojson?.properties?.note || "",
+            latlng: L.latLng(coords[1], coords[0]),
+            marker: null
+          };
+          poi.marker = createPoiMarker(poi);
+          poisById.set(row.id, poi);
+
+          if (!hiddenPoiIds.has(row.id)) {
+            poi.marker.addTo(poisLayer);
+          }
+        } else if (kind === "planned") {
+          const distanceMeters = calcGeoJsonDistanceMeters(row.geojson);
           const layer = L.geoJSON(row.geojson, {
             interactive: false,
             style: PLANNED_STYLE_NORMAL
@@ -1384,6 +2017,7 @@ ${ptsXml}
             layer.addTo(plannedLayer);
           }
         } else {
+          const distanceMeters = calcGeoJsonDistanceMeters(row.geojson);
           const layer = L.geoJSON(row.geojson, {
             interactive: false,
             style: TRACK_STYLE_NORMAL
@@ -1404,6 +2038,7 @@ ${ptsXml}
 
       hiddenTrackIds.forEach(id => { if (!tracksById.has(id)) hiddenTrackIds.delete(id); });
       hiddenPlannedIds.forEach(id => { if (!plannedById.has(id)) hiddenPlannedIds.delete(id); });
+      hiddenPoiIds.forEach(id => { if (!poisById.has(id)) hiddenPoiIds.delete(id); });
 
       renderTracksList();
       syncLayerOrder();
@@ -1662,7 +2297,7 @@ ${ptsXml}
     });
 
     // =========================================================================
-    // PŘEPÍNAČE (Mlha, Trasy, Plány, Úpravy, GPS)
+    // PŘEPÍNAČE (Mlha, Trasy, Plány, Body, Úpravy, GPS)
     // =========================================================================
     document.getElementById("btn-fog").addEventListener("click", (e) => {
       const btn = e.currentTarget;
@@ -1704,9 +2339,20 @@ ${ptsXml}
       }
     });
 
+    document.getElementById("btn-pois").addEventListener("click", (e) => {
+      poisVisible = !poisVisible;
+      e.currentTarget.classList.toggle("poi-on", poisVisible);
+      if (poisVisible) {
+        poisLayer.addTo(map);
+      } else {
+        map.removeLayer(poisLayer);
+      }
+    });
+
     document.getElementById("btn-edit").addEventListener("click", (e) => {
       editMode = !editMode;
       if (editMode && measureMode) setMeasureMode(false);
+      if (editMode && poiMode) closePoiForm(true);
       e.currentTarget.textContent = editMode ? "✏️ Úpravy: ZAP" : "✏️ Úpravy: VYP";
       e.currentTarget.classList.toggle("edit-on", editMode);
       updateMenuButtonLabel();
@@ -1838,20 +2484,24 @@ ${ptsXml}
       const btnAuth = document.getElementById("btn-auth");
       const btnEdit = document.getElementById("btn-edit");
       const btnGpx = document.getElementById("btn-gpx");
+      const btnAddPoi = document.getElementById("btn-add-poi");
       const status = document.getElementById("auth-status");
 
       if (user) {
         btnAuth.textContent = "🔓 Odhlásit";
         btnEdit.classList.remove("hidden");
         btnGpx.classList.remove("hidden");
+        btnAddPoi.classList.remove("hidden");
         status.textContent = `Přihlášen (${user.email})`;
       } else {
         editMode = false;
+        if (poiMode) closePoiForm(true);
         btnAuth.textContent = "🔒 Přihlásit";
         btnEdit.classList.add("hidden");
         btnEdit.classList.remove("edit-on");
         btnEdit.textContent = "✏️ Úpravy: VYP";
         btnGpx.classList.add("hidden");
+        btnAddPoi.classList.add("hidden");
         status.textContent = "Režim prohlížení";
       }
 
@@ -1881,7 +2531,7 @@ ${ptsXml}
       }
       applyAuthUI(data.user);
       togglePanel("panel-auth", false);
-      showToast("Přihlášeno — můžete upravovat hexy, trasy i plány.");
+      showToast("Přihlášeno — můžete upravovat hexy, trasy, plány i špendlíky.");
     });
 
     setMenuOpen(menuOpen);
