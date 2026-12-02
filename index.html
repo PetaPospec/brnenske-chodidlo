@@ -13,6 +13,7 @@
       --muted: #6b7280;
       --blue: #4C72B0;
       --orange: #DD8452;
+      --purple: #7c3aed;
       --green: #16a34a;
       --danger: #dc2626;
       --border: #e5e7eb;
@@ -72,6 +73,7 @@
     .btn:active { transform: scale(0.97); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
     .btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn.planned-on { background: var(--purple); color: #fff; border-color: var(--purple); }
     .btn.edit-on { background: var(--orange); color: #fff; border-color: var(--orange); }
     .btn.measure-on { background: #111827; color: #fff; border-color: #111827; }
     .btn.hidden { display: none; }
@@ -87,7 +89,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px 16px;
-      width: min(360px, calc(100vw - 24px));
+      width: min(370px, calc(100vw - 24px));
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
       display: none;
     }
@@ -99,6 +101,13 @@
       margin-bottom: 10px;
       font-weight: 700;
       font-size: 14px;
+      gap: 8px;
+    }
+    .panel-title-wrap {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .close-x {
       background: none;
@@ -107,6 +116,7 @@
       cursor: pointer;
       color: var(--muted);
       padding: 2px 6px;
+      flex-shrink: 0;
     }
 
     .field { margin-bottom: 10px; }
@@ -143,15 +153,72 @@
       margin-top: 8px;
     }
 
-    /* Seznam tras */
+    /* Záložky v panelu správy tras */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+    .tab-btn.active[data-tab="planned"] {
+      color: var(--purple);
+    }
+
+    /* Rychlé přepínače Vše / Nic */
+    .bulk-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+    .bulk-hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .bulk-links {
+      display: flex;
+      gap: 6px;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* Seznam tras a plánů */
     .track-upload-btn {
       width: 100%;
       justify-content: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       box-shadow: none;
     }
     .track-list {
-      max-height: 42vh;
+      max-height: 40vh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -162,6 +229,7 @@
       color: var(--muted);
       text-align: center;
       padding: 14px 4px;
+      line-height: 1.4;
     }
     .track-item {
       display: flex;
@@ -172,12 +240,18 @@
       border-radius: 9px;
       background: #f9fafb;
     }
+    .track-item.planned-item {
+      border-left: 3px solid var(--purple);
+    }
     .track-item input[type="checkbox"] {
       width: 16px;
       height: 16px;
       accent-color: var(--blue);
       cursor: pointer;
       flex-shrink: 0;
+    }
+    .track-item.planned-item input[type="checkbox"] {
+      accent-color: var(--purple);
     }
     .track-info {
       flex: 1;
@@ -192,6 +266,7 @@
       text-overflow: ellipsis;
     }
     .track-info:hover .track-name { color: var(--blue); }
+    .track-item.planned-item .track-info:hover .track-name { color: var(--purple); }
     .track-date {
       font-size: 11px;
       color: var(--muted);
@@ -245,9 +320,13 @@
     .measure-actions .btn {
       flex: 1;
       justify-content: center;
-      padding: 7px 8px;
+      padding: 7px 6px;
       font-size: 12px;
       box-shadow: none;
+    }
+    .measure-actions .btn.icon-only {
+      flex: 0 0 auto;
+      padding: 7px 10px;
     }
 
     /* Body měření na mapě (velký dotykový hitbox pro mobil) */
@@ -267,15 +346,10 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
       transition: transform 0.1s;
     }
-    .measure-dot.start {
-      border-color: var(--green);
-    }
-    .measure-dot.end {
-      border-color: var(--orange);
-    }
-    .measure-icon-wrap:hover .measure-dot {
-      transform: scale(1.2);
-    }
+    .measure-dot.start { border-color: var(--green); }
+    .measure-dot.end { border-color: var(--orange); }
+    .measure-icon-wrap:hover .measure-dot { transform: scale(1.2); }
+
     .measure-mid {
       width: 9px;
       height: 9px;
@@ -324,8 +398,9 @@
   <div class="controls">
     <button id="btn-gps" class="btn" title="Zobrazit mou polohu">📍 Poloha</button>
     <button id="btn-fog" class="btn active" title="Přepnout režim mlhy">🌫️ Mlha</button>
-    <button id="btn-tracks" class="btn active" title="Zobrazit/skrýt všechny trasy">〰️ Trasy (0)</button>
-    <button id="btn-track-mgr" class="btn" title="Seznam, nahrání a mazání tras">📋 Správa tras</button>
+    <button id="btn-tracks" class="btn active" title="Zobrazit/skrýt projité trasy">〰️ Trasy (0)</button>
+    <button id="btn-planned" class="btn planned-on" title="Zobrazit/skrýt naplánované trasy">🧭 Plány (0)</button>
+    <button id="btn-track-mgr" class="btn" title="Správa projitých i naplánovaných tras">📋 Správa tras</button>
     <button id="btn-measure" class="btn" title="Měření vzdálenosti a plánování trasy">📏 Měření</button>
     <button id="btn-style" class="btn" title="Ladění barev mlhy">🎨 Barvy</button>
     <button id="btn-edit" class="btn hidden" title="Zapnout/vypnout klikání na hexy">✏️ Úpravy: VYP</button>
@@ -336,7 +411,7 @@
   <!-- Panel pro měření vzdálenosti -->
   <div id="panel-measure" class="panel">
     <div class="panel-header">
-      <span>Měření vzdálenosti</span>
+      <span class="panel-title-wrap" id="measure-panel-title">Měření vzdálenosti</span>
       <button class="close-x" onclick="setMeasureMode(false)">✕</button>
     </div>
     <div class="measure-summary">
@@ -348,20 +423,48 @@
     </div>
     <div class="measure-actions">
       <button id="btn-measure-undo" class="btn" disabled title="Odebrat poslední bod">↩️ Zpět</button>
-      <button id="btn-measure-clear" class="btn" disabled title="Vymazat všechny body">🗑️ Vymazat</button>
+      <button id="btn-measure-clear" class="btn icon-only" disabled title="Vymazat všechny body">🗑️</button>
+      <button id="btn-measure-save" class="btn planned-on" disabled title="Uložit naplánovanou trasu do cloudu">💾 Uložit</button>
       <button id="btn-measure-gpx" class="btn active" disabled title="Stáhnout naplánovanou trasu jako GPX">⬇️ GPX</button>
     </div>
   </div>
 
-  <!-- Panel pro správu tras -->
+  <!-- Panel pro správu tras (záložky Projité / Naplánované) -->
   <div id="panel-tracks" class="panel">
     <div class="panel-header">
-      <span id="tracks-panel-title">Správa tras (0)</span>
+      <span id="tracks-panel-title">Správa tras</span>
       <button class="close-x" onclick="togglePanel('panel-tracks', false)">✕</button>
     </div>
-    <button id="btn-gpx" class="btn active track-upload-btn hidden">⬆️ Nahrát GPX z Mapy.com</button>
-    <div id="track-list" class="track-list">
-      <div class="track-empty">Načítám trasy...</div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="walked" onclick="switchTracksTab('walked')" id="tab-walked">Projité (0)</button>
+      <button class="tab-btn" data-tab="planned" onclick="switchTracksTab('planned')" id="tab-planned">Naplánované (0)</button>
+    </div>
+
+    <div id="tab-pane-walked">
+      <button id="btn-gpx" class="btn active track-upload-btn hidden">⬆️ Nahrát GPX z Mapy.com</button>
+      <div class="bulk-row" id="walked-bulk-row">
+        <span class="bulk-hint">Klik na název zaměří trasu</span>
+        <div class="bulk-links">
+          <button class="link-btn" onclick="setAllVisibility('walked', true)">Zobrazit vše</button>
+          <button class="link-btn" onclick="setAllVisibility('walked', false)">Skrýt vše</button>
+        </div>
+      </div>
+      <div id="track-list" class="track-list">
+        <div class="track-empty">Načítám trasy...</div>
+      </div>
+    </div>
+
+    <div id="tab-pane-planned" style="display:none">
+      <div class="bulk-row" id="planned-bulk-row">
+        <span class="bulk-hint">Klik zaměří • 📏 načte k úpravě</span>
+        <div class="bulk-links">
+          <button class="link-btn" onclick="setAllVisibility('planned', true)">Zobrazit vše</button>
+          <button class="link-btn" onclick="setAllVisibility('planned', false)">Skrýt vše</button>
+        </div>
+      </div>
+      <div id="planned-list" class="track-list">
+        <div class="track-empty">Zatím nejsou uložené žádné plány.</div>
+      </div>
     </div>
   </div>
 
@@ -417,7 +520,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     // =========================================================================
-    // KONFIGURACE SUPABASE — SEM VLOŽTE SVŮJ VEŘEJNÝ KLÍČ (Publishable / anon)
+    // KONFIGURACE SUPABASE
     // =========================================================================
     const SUPABASE_URL = "https://uxwoyzsiwqjgsncunplj.supabase.co";
     const SUPABASE_KEY = "sb_publishable_uQMdIfu0haSsLatknhO2_Q_Pa3PgDbU";
@@ -429,8 +532,16 @@
     // =========================================================================
     const exploredSet = new Set();
     const hexLayersById = new Map();
+
+    // Projité trasy (GPX) vs. Naplánované trasy (uložené z měření)
     const tracksById = new Map();
     const hiddenTrackIds = new Set();
+
+    const plannedById = new Map();
+    const hiddenPlannedIds = new Set();
+
+    let activeTracksTab = "walked";
+    let editingPlanId = null;
 
     let totalHexes = 0;
     let hexLayer = null;
@@ -441,6 +552,7 @@
     // 3 režimy: 'fog' (mlha) -> 'grid' (jen mřížka) -> 'clean' (čistá mapa)
     let fogMode = "fog";
     let tracksVisible = true;
+    let plannedVisible = true;
 
     const defaultStyle = { fogColor: "#2b2d42", fogOpacity: 0.34, borderColor: "#4C72B0" };
     let styleConfig = Object.assign(
@@ -451,6 +563,9 @@
 
     const TRACK_STYLE_NORMAL = { color: "#e63946", weight: 2.5, opacity: 0.85 };
     const TRACK_STYLE_HIGHLIGHT = { color: "#DD8452", weight: 5, opacity: 1 };
+
+    const PLANNED_STYLE_NORMAL = { color: "#7c3aed", weight: 3, opacity: 0.9, dashArray: "8, 6" };
+    const PLANNED_STYLE_HIGHLIGHT = { color: "#a855f7", weight: 5.5, opacity: 1, dashArray: "8, 6" };
 
     // =========================================================================
     // INICIALIZACE MAPY
@@ -467,9 +582,10 @@
     }).addTo(map);
 
     const tracksLayer = L.featureGroup().addTo(map);
+    const plannedLayer = L.featureGroup().addTo(map);
 
     // =========================================================================
-    // POMOCNÉ FUNKCE UI
+    // POMOCNÉ FUNKCE UI A POŘADÍ VRSTEV
     // =========================================================================
     let toastTimer = null;
     function showToast(msg) {
@@ -510,6 +626,45 @@
       document.getElementById("stat-pct").textContent = `${pct} %`;
     }
 
+    function formatDistance(meters) {
+      if (meters < 1000) return `${Math.round(meters)} m`;
+      return `${(meters / 1000).toFixed(2).replace(".", ",")} km`;
+    }
+
+    function calcGeoJsonDistanceMeters(geojson) {
+      if (!geojson) return 0;
+      if (typeof geojson.properties?.distance_m === "number") {
+        return geojson.properties.distance_m;
+      }
+      const geom = geojson.type === "Feature" ? geojson.geometry : geojson;
+      if (!geom || !geom.coordinates) return 0;
+
+      const sumLine = (coords) => {
+        let total = 0;
+        for (let i = 0; i < coords.length - 1; i++) {
+          total += map.distance([coords[i][1], coords[i][0]], [coords[i + 1][1], coords[i + 1][0]]);
+        }
+        return total;
+      };
+
+      if (geom.type === "LineString") return sumLine(geom.coordinates);
+      if (geom.type === "MultiLineString") {
+        return geom.coordinates.reduce((acc, line) => acc + sumLine(line), 0);
+      }
+      return 0;
+    }
+
+    function syncLayerOrder() {
+      if (tracksVisible && map.hasLayer(tracksLayer)) tracksLayer.bringToFront();
+      if (plannedVisible && map.hasLayer(plannedLayer)) plannedLayer.bringToFront();
+      if (measureMode && map.hasLayer(measureLayer)) {
+        measureLineBg.bringToFront();
+        measureLineFg.bringToFront();
+      }
+      if (gpsCircle && map.hasLayer(gpsCircle)) gpsCircle.bringToFront();
+      if (gpsMarker && map.hasLayer(gpsMarker)) gpsMarker.bringToFront();
+    }
+
     // =========================================================================
     // STYLOVÁNÍ HEXŮ (Inverzní Fog of War)
     // =========================================================================
@@ -542,11 +697,7 @@
       }
       if (!map.hasLayer(hexLayer)) {
         hexLayer.addTo(map);
-        if (tracksVisible) tracksLayer.bringToFront();
-        if (measureMode) {
-          measureLineBg.bringToFront();
-          measureLineFg.bringToFront();
-        }
+        syncLayerOrder();
       }
       hexLayersById.forEach((layer, id) => layer.setStyle(getHexStyle(id)));
     }
@@ -573,7 +724,7 @@
 
         updateStats();
         await Promise.all([loadHexStatesFromCloud(), loadTracksFromCloud()]);
-        if (tracksVisible) tracksLayer.bringToFront();
+        syncLayerOrder();
       } catch (err) {
         console.error(err);
         showToast("Chyba načtení hexy.geojson.");
@@ -632,7 +783,7 @@
     }
 
     // =========================================================================
-    // MĚŘENÍ VZDÁLENOSTI A PLÁNOVÁNÍ TRASY (Styl Google Map)
+    // MĚŘENÍ VZDÁLENOSTI A PLÁNOVÁNÍ TRASY (Styl Google Map + Ukládání)
     // =========================================================================
     const measurePoints = [];
     const measureLayer = L.layerGroup();
@@ -654,13 +805,7 @@
 
     let lastMeasureDragTime = 0;
 
-    function formatDistance(meters) {
-      if (meters < 1000) return `${Math.round(meters)} m`;
-      return `${(meters / 1000).toFixed(2).replace(".", ",")} km`;
-    }
-
     function formatWalkTime(meters) {
-      // Orientační chůze 4,8 km/h = 80 m/min
       const mins = Math.round(meters / 80);
       if (mins < 60) return `~${mins} min chůze`;
       const h = Math.floor(mins / 60);
@@ -674,14 +819,25 @@
       return `${n} bodů`;
     }
 
-    function updateMeasureLineAndStats() {
-      measureLineBg.setLatLngs(measurePoints);
-      measureLineFg.setLatLngs(measurePoints);
-
+    function getMeasureTotalMeters() {
       let totalMeters = 0;
       for (let i = 0; i < measurePoints.length - 1; i++) {
         totalMeters += map.distance(measurePoints[i], measurePoints[i + 1]);
       }
+      return totalMeters;
+    }
+
+    function updateMeasureTitle() {
+      const titleEl = document.getElementById("measure-panel-title");
+      const plan = editingPlanId !== null ? plannedById.get(editingPlanId) : null;
+      titleEl.textContent = plan ? `Úprava: ${plan.name}` : "Měření vzdálenosti";
+    }
+
+    function updateMeasureLineAndStats() {
+      measureLineBg.setLatLngs(measurePoints);
+      measureLineFg.setLatLngs(measurePoints);
+
+      const totalMeters = getMeasureTotalMeters();
 
       document.getElementById("measure-dist").textContent = formatDistance(totalMeters);
       const countLabel = formatPointCount(measurePoints.length);
@@ -690,7 +846,9 @@
 
       document.getElementById("btn-measure-undo").disabled = measurePoints.length === 0;
       document.getElementById("btn-measure-clear").disabled = measurePoints.length === 0;
+      document.getElementById("btn-measure-save").disabled = measurePoints.length < 2;
       document.getElementById("btn-measure-gpx").disabled = measurePoints.length < 2;
+      updateMeasureTitle();
     }
 
     function renderMeasureAll() {
@@ -698,7 +856,6 @@
       measureVertices.clearLayers();
       measureMidpoints.clearLayers();
 
-      // Kumulativní vzdálenosti pro popisek při najetí myší
       const cumDist = [0];
       for (let i = 1; i < measurePoints.length; i++) {
         cumDist.push(cumDist[i - 1] + map.distance(measurePoints[i - 1], measurePoints[i]));
@@ -811,14 +968,12 @@
       mapEl.classList.toggle("measuring", active);
 
       if (active) {
-        // Vypnout režim přebarvování hexů, aby se režimy nebily
         if (editMode) {
           editMode = false;
           const btnEdit = document.getElementById("btn-edit");
           btnEdit.textContent = "✏️ Úpravy: VYP";
           btnEdit.classList.remove("edit-on");
         }
-        // Zavřít ostatní panely a otevřít panel měření
         ["panel-style", "panel-auth", "panel-tracks"].forEach(pid => {
           document.getElementById(pid).classList.remove("open");
         });
@@ -826,8 +981,7 @@
 
         if (!map.hasLayer(measureLayer)) measureLayer.addTo(map);
         renderMeasureAll();
-        measureLineBg.bringToFront();
-        measureLineFg.bringToFront();
+        syncLayerOrder();
       } else {
         panel.classList.remove("open");
         if (map.hasLayer(measureLayer)) map.removeLayer(measureLayer);
@@ -855,7 +1009,83 @@
 
     document.getElementById("btn-measure-clear").addEventListener("click", () => {
       measurePoints.length = 0;
+      editingPlanId = null;
       renderMeasureAll();
+    });
+
+    document.getElementById("btn-measure-save").addEventListener("click", async () => {
+      if (measurePoints.length < 2) return;
+      if (!currentUser) {
+        showToast("Pro uložení plánu se nejdřív přihlaste (🔒).");
+        return;
+      }
+
+      const totalMeters = Math.round(getMeasureTotalMeters());
+      const geojson = {
+        type: "Feature",
+        properties: {
+          kind: "planned",
+          distance_m: totalMeters
+        },
+        geometry: {
+          type: "LineString",
+          coordinates: measurePoints.map(p => [Number(p.lng.toFixed(6)), Number(p.lat.toFixed(6))])
+        }
+      };
+
+      const existingPlan = editingPlanId !== null ? plannedById.get(editingPlanId) : null;
+      let shouldOverwrite = false;
+
+      if (existingPlan) {
+        shouldOverwrite = confirm(
+          `Přepsat uložený plán "${existingPlan.name}"?\n\nOK = přepsat stávající\nZrušit = uložit jako nový plán`
+        );
+      }
+
+      if (shouldOverwrite && existingPlan) {
+        const { error } = await sb
+          .from("tracks")
+          .update({ geojson })
+          .eq("id", existingPlan.id);
+
+        if (error) {
+          console.error(error);
+          showToast("Nepodařilo se aktualizovat plán.");
+          return;
+        }
+
+        await loadTracksFromCloud();
+        showToast(`Plán "${existingPlan.name}" aktualizován.`);
+        return;
+      }
+
+      const today = new Date().toLocaleDateString("cs-CZ");
+      const defaultName = `Plán ${today} (${formatDistance(totalMeters)})`;
+      const input = prompt("Název naplánované trasy:", defaultName);
+      if (input === null) return;
+      const name = input.trim() || defaultName;
+
+      const { data, error } = await sb
+        .from("tracks")
+        .insert({ name, geojson })
+        .select("id")
+        .single();
+
+      if (error) {
+        console.error(error);
+        showToast("Nepodařilo se uložit plán do databáze.");
+        return;
+      }
+
+      editingPlanId = data?.id ?? null;
+      if (!plannedVisible) {
+        plannedVisible = true;
+        document.getElementById("btn-planned").classList.add("planned-on");
+        plannedLayer.addTo(map);
+      }
+      await loadTracksFromCloud();
+      updateMeasureTitle();
+      showToast(`Plán "${name}" uložen.`);
     });
 
     document.getElementById("btn-measure-gpx").addEventListener("click", () => {
@@ -888,57 +1118,108 @@ ${ptsXml}
     });
 
     // =========================================================================
-    // SPRÁVA TRAS (Načtení, seznam, zaměření, přejmenování, smazání, GPX)
+    // SPRÁVA PROJITÝCH TRAS I NAPLÁNOVANÝCH TRAS
     // =========================================================================
-    function updateTrackCounters() {
-      const total = tracksById.size;
-      const visibleCount = total - hiddenTrackIds.size;
-      const btnText = hiddenTrackIds.size > 0
-        ? `〰️ Trasy (${visibleCount}/${total})`
-        : `〰️ Trasy (${total})`;
-      document.getElementById("btn-tracks").textContent = btnText;
-      document.getElementById("tracks-panel-title").textContent = `Správa tras (${total})`;
+    window.switchTracksTab = (tab) => {
+      activeTracksTab = tab;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      document.getElementById("tab-pane-walked").style.display = tab === "walked" ? "block" : "none";
+      document.getElementById("tab-pane-planned").style.display = tab === "planned" ? "block" : "none";
+    };
+
+    function updateRouteCounters() {
+      const wTotal = tracksById.size;
+      const wVis = wTotal - hiddenTrackIds.size;
+      document.getElementById("btn-tracks").textContent =
+        hiddenTrackIds.size > 0 ? `〰️ Trasy (${wVis}/${wTotal})` : `〰️ Trasy (${wTotal})`;
+      document.getElementById("tab-walked").textContent = `Projité (${wTotal})`;
+
+      const pTotal = plannedById.size;
+      const pVis = pTotal - hiddenPlannedIds.size;
+      document.getElementById("btn-planned").textContent =
+        hiddenPlannedIds.size > 0 ? `🧭 Plány (${pVis}/${pTotal})` : `🧭 Plány (${pTotal})`;
+      document.getElementById("tab-planned").textContent = `Naplánované (${pTotal})`;
     }
 
     function renderTracksList() {
-      const container = document.getElementById("track-list");
-      updateTrackCounters();
+      updateRouteCounters();
+
+      // 1. Projité trasy
+      const walkedContainer = document.getElementById("track-list");
+      document.getElementById("walked-bulk-row").style.display = tracksById.size > 0 ? "flex" : "none";
 
       if (tracksById.size === 0) {
-        container.innerHTML = `<div class="track-empty">Zatím nejsou nahrané žádné trasy.</div>`;
-        return;
+        walkedContainer.innerHTML = `<div class="track-empty">Zatím nejsou nahrané žádné projité trasy.</div>`;
+      } else {
+        const itemsHtml = [];
+        tracksById.forEach(track => {
+          const checked = !hiddenTrackIds.has(track.id) ? "checked" : "";
+          const dateStr = track.created_at ? new Date(track.created_at).toLocaleDateString("cs-CZ") : "";
+          const distStr = track.distanceMeters > 0 ? `${formatDistance(track.distanceMeters)} • ` : "";
+          const safeName = escapeHtml(track.name);
+
+          const adminButtons = currentUser
+            ? `
+              <div class="track-actions">
+                <button class="icon-btn" title="Přejmenovat" onclick="renameRoute('walked', ${track.id})">✏️</button>
+                <button class="icon-btn del" title="Smazat trasu" onclick="deleteRoute('walked', ${track.id})">🗑️</button>
+              </div>
+            `
+            : "";
+
+          itemsHtml.push(`
+            <div class="track-item">
+              <input type="checkbox" ${checked} onchange="toggleSingleRoute('walked', ${track.id}, this.checked)" title="Zobrazit/skrýt tuto trasu" />
+              <div class="track-info" onclick="focusRoute('walked', ${track.id})" title="Zaměřit trasu na mapě">
+                <div class="track-name">${safeName}</div>
+                <div class="track-date">${distStr}${dateStr}</div>
+              </div>
+              ${adminButtons}
+            </div>
+          `);
+        });
+        walkedContainer.innerHTML = itemsHtml.join("");
       }
 
-      const itemsHtml = [];
-      tracksById.forEach(track => {
-        const checked = !hiddenTrackIds.has(track.id) ? "checked" : "";
-        const dateStr = track.created_at
-          ? new Date(track.created_at).toLocaleDateString("cs-CZ")
-          : "";
-        const safeName = escapeHtml(track.name);
+      // 2. Naplánované trasy
+      const plannedContainer = document.getElementById("planned-list");
+      document.getElementById("planned-bulk-row").style.display = plannedById.size > 0 ? "flex" : "none";
 
-        const adminButtons = currentUser
-          ? `
-            <div class="track-actions">
-              <button class="icon-btn" title="Přejmenovat" onclick="renameTrack(${track.id})">✏️</button>
-              <button class="icon-btn del" title="Smazat trasu" onclick="deleteTrack(${track.id})">🗑️</button>
+      if (plannedById.size === 0) {
+        plannedContainer.innerHTML = `<div class="track-empty">Zatím žádné uložené plány.<br>Naklikejte trasu přes 📏 Měření a klikněte na 💾 Uložit.</div>`;
+      } else {
+        const itemsHtml = [];
+        plannedById.forEach(plan => {
+          const checked = !hiddenPlannedIds.has(plan.id) ? "checked" : "";
+          const dateStr = plan.created_at ? new Date(plan.created_at).toLocaleDateString("cs-CZ") : "";
+          const distStr = plan.distanceMeters > 0 ? `${formatDistance(plan.distanceMeters)} • ` : "";
+          const safeName = escapeHtml(plan.name);
+
+          const adminButtons = currentUser
+            ? `
+              <button class="icon-btn" title="Přejmenovat" onclick="renameRoute('planned', ${plan.id})">✏️</button>
+              <button class="icon-btn del" title="Smazat plán" onclick="deleteRoute('planned', ${plan.id})">🗑️</button>
+            `
+            : "";
+
+          itemsHtml.push(`
+            <div class="track-item planned-item">
+              <input type="checkbox" ${checked} onchange="toggleSingleRoute('planned', ${plan.id}, this.checked)" title="Zobrazit/skrýt tento plán" />
+              <div class="track-info" onclick="focusRoute('planned', ${plan.id})" title="Zaměřit plán na mapě">
+                <div class="track-name">${safeName}</div>
+                <div class="track-date">${distStr}${dateStr}</div>
+              </div>
+              <div class="track-actions">
+                <button class="icon-btn" title="Načíst do měření (úprava / GPX)" onclick="loadPlanIntoMeasure(${plan.id})">📏</button>
+                ${adminButtons}
+              </div>
             </div>
-          `
-          : "";
-
-        itemsHtml.push(`
-          <div class="track-item">
-            <input type="checkbox" ${checked} onchange="toggleSingleTrack(${track.id}, this.checked)" title="Zobrazit/skrýt tuto trasu" />
-            <div class="track-info" onclick="focusTrack(${track.id})" title="Zaměřit trasu na mapě">
-              <div class="track-name">${safeName}</div>
-              <div class="track-date">${dateStr}</div>
-            </div>
-            ${adminButtons}
-          </div>
-        `);
-      });
-
-      container.innerHTML = itemsHtml.join("");
+          `);
+        });
+        plannedContainer.innerHTML = itemsHtml.join("");
+      }
     }
 
     async function loadTracksFromCloud() {
@@ -955,111 +1236,237 @@ ${ptsXml}
 
       tracksLayer.clearLayers();
       tracksById.clear();
+      plannedLayer.clearLayers();
+      plannedById.clear();
 
       data.forEach(row => {
-        const layer = L.geoJSON(row.geojson, {
-          interactive: false,
-          style: TRACK_STYLE_NORMAL
-        });
+        const isPlanned = row.geojson?.properties?.kind === "planned";
+        const distanceMeters = calcGeoJsonDistanceMeters(row.geojson);
 
-        tracksById.set(row.id, {
-          id: row.id,
-          name: row.name,
-          created_at: row.created_at,
-          layer
-        });
-
-        if (!hiddenTrackIds.has(row.id)) {
-          layer.addTo(tracksLayer);
+        if (isPlanned) {
+          const layer = L.geoJSON(row.geojson, {
+            interactive: false,
+            style: PLANNED_STYLE_NORMAL
+          });
+          plannedById.set(row.id, {
+            id: row.id,
+            name: row.name,
+            created_at: row.created_at,
+            geojson: row.geojson,
+            distanceMeters,
+            layer
+          });
+          if (!hiddenPlannedIds.has(row.id)) {
+            layer.addTo(plannedLayer);
+          }
+        } else {
+          const layer = L.geoJSON(row.geojson, {
+            interactive: false,
+            style: TRACK_STYLE_NORMAL
+          });
+          tracksById.set(row.id, {
+            id: row.id,
+            name: row.name,
+            created_at: row.created_at,
+            geojson: row.geojson,
+            distanceMeters,
+            layer
+          });
+          if (!hiddenTrackIds.has(row.id)) {
+            layer.addTo(tracksLayer);
+          }
         }
       });
 
+      // Vyčistit případná stará skrytá ID, která už v DB neexistují
+      hiddenTrackIds.forEach(id => { if (!tracksById.has(id)) hiddenTrackIds.delete(id); });
+      hiddenPlannedIds.forEach(id => { if (!plannedById.has(id)) hiddenPlannedIds.delete(id); });
+
       renderTracksList();
-      if (tracksVisible) tracksLayer.bringToFront();
+      syncLayerOrder();
     }
 
-    window.toggleSingleTrack = (id, show) => {
-      const track = tracksById.get(id);
-      if (!track) return;
+    function getRouteCollections(kind) {
+      if (kind === "planned") {
+        return {
+          mapById: plannedById,
+          hiddenSet: hiddenPlannedIds,
+          groupLayer: plannedLayer,
+          normalStyle: PLANNED_STYLE_NORMAL,
+          highlightStyle: PLANNED_STYLE_HIGHLIGHT
+        };
+      }
+      return {
+        mapById: tracksById,
+        hiddenSet: hiddenTrackIds,
+        groupLayer: tracksLayer,
+        normalStyle: TRACK_STYLE_NORMAL,
+        highlightStyle: TRACK_STYLE_HIGHLIGHT
+      };
+    }
+
+    window.toggleSingleRoute = (kind, id, show) => {
+      const { mapById, hiddenSet, groupLayer } = getRouteCollections(kind);
+      const route = mapById.get(id);
+      if (!route) return;
 
       if (show) {
-        hiddenTrackIds.delete(id);
-        if (!tracksLayer.hasLayer(track.layer)) track.layer.addTo(tracksLayer);
-        if (tracksVisible) tracksLayer.bringToFront();
+        hiddenSet.delete(id);
+        if (!groupLayer.hasLayer(route.layer)) route.layer.addTo(groupLayer);
+        // Pokud uživatel ručně zapne konkrétní trasu, ujistíme se, že je vidět i hlavní vrstva
+        if (kind === "planned" && !plannedVisible) {
+          plannedVisible = true;
+          document.getElementById("btn-planned").classList.add("planned-on");
+          plannedLayer.addTo(map);
+        } else if (kind === "walked" && !tracksVisible) {
+          tracksVisible = true;
+          document.getElementById("btn-tracks").classList.add("active");
+          tracksLayer.addTo(map);
+        }
+        syncLayerOrder();
       } else {
-        hiddenTrackIds.add(id);
-        if (tracksLayer.hasLayer(track.layer)) tracksLayer.removeLayer(track.layer);
+        hiddenSet.add(id);
+        if (groupLayer.hasLayer(route.layer)) groupLayer.removeLayer(route.layer);
       }
-      updateTrackCounters();
+      updateRouteCounters();
     };
 
-    window.focusTrack = (id) => {
-      const track = tracksById.get(id);
-      if (!track) return;
+    window.setAllVisibility = (kind, show) => {
+      const { mapById, hiddenSet, groupLayer } = getRouteCollections(kind);
+      mapById.forEach(route => {
+        if (show) {
+          hiddenSet.delete(route.id);
+          if (!groupLayer.hasLayer(route.layer)) route.layer.addTo(groupLayer);
+        } else {
+          hiddenSet.add(route.id);
+          if (groupLayer.hasLayer(route.layer)) groupLayer.removeLayer(route.layer);
+        }
+      });
 
-      if (!tracksVisible) {
+      if (show) {
+        if (kind === "planned" && !plannedVisible) {
+          plannedVisible = true;
+          document.getElementById("btn-planned").classList.add("planned-on");
+          plannedLayer.addTo(map);
+        } else if (kind === "walked" && !tracksVisible) {
+          tracksVisible = true;
+          document.getElementById("btn-tracks").classList.add("active");
+          tracksLayer.addTo(map);
+        }
+        syncLayerOrder();
+      }
+
+      renderTracksList();
+    };
+
+    window.focusRoute = (kind, id) => {
+      const { mapById, hiddenSet, normalStyle, highlightStyle } = getRouteCollections(kind);
+      const route = mapById.get(id);
+      if (!route) return;
+
+      if (kind === "planned" && !plannedVisible) {
+        plannedVisible = true;
+        document.getElementById("btn-planned").classList.add("planned-on");
+        plannedLayer.addTo(map);
+      } else if (kind === "walked" && !tracksVisible) {
         tracksVisible = true;
         document.getElementById("btn-tracks").classList.add("active");
         tracksLayer.addTo(map);
       }
-      if (hiddenTrackIds.has(id)) {
-        window.toggleSingleTrack(id, true);
+
+      if (hiddenSet.has(id)) {
+        window.toggleSingleRoute(kind, id, true);
         renderTracksList();
       }
 
-      const bounds = track.layer.getBounds();
+      const bounds = route.layer.getBounds();
       if (bounds.isValid()) {
         map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
       }
 
-      track.layer.setStyle(TRACK_STYLE_HIGHLIGHT);
-      track.layer.bringToFront();
+      route.layer.setStyle(highlightStyle);
+      route.layer.bringToFront();
       setTimeout(() => {
-        if (tracksById.has(id)) track.layer.setStyle(TRACK_STYLE_NORMAL);
+        if (mapById.has(id)) route.layer.setStyle(normalStyle);
       }, 1600);
     };
 
-    window.renameTrack = async (id) => {
-      if (!currentUser) return;
-      const track = tracksById.get(id);
-      if (!track) return;
+    window.loadPlanIntoMeasure = (id) => {
+      const plan = plannedById.get(id);
+      if (!plan) return;
 
-      const input = prompt("Nový název trasy:", track.name);
+      const geom = plan.geojson?.type === "Feature" ? plan.geojson.geometry : plan.geojson;
+      let coords = [];
+      if (geom?.type === "LineString") coords = geom.coordinates;
+      else if (geom?.type === "MultiLineString") coords = geom.coordinates.flat();
+
+      if (coords.length < 2) {
+        showToast("Plán neobsahuje platné body.");
+        return;
+      }
+
+      measurePoints.length = 0;
+      coords.forEach(c => measurePoints.push(L.latLng(c[1], c[0])));
+      editingPlanId = plan.id;
+
+      setMeasureMode(true);
+      const bounds = L.latLngBounds(measurePoints);
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [60, 60], maxZoom: 16 });
+      }
+      showToast(`Plán "${plan.name}" načten do měření.`);
+    };
+
+    window.renameRoute = async (kind, id) => {
+      if (!currentUser) return;
+      const { mapById } = getRouteCollections(kind);
+      const route = mapById.get(id);
+      if (!route) return;
+
+      const label = kind === "planned" ? "Nový název plánu:" : "Nový název trasy:";
+      const input = prompt(label, route.name);
       if (input === null) return;
       const newName = input.trim();
-      if (!newName || newName === track.name) return;
+      if (!newName || newName === route.name) return;
 
       const { error } = await sb.from("tracks").update({ name: newName }).eq("id", id);
       if (error) {
         console.error(error);
-        showToast("Nepodařilo se přejmenovat trasu.");
+        showToast("Nepodařilo se přejmenovat.");
         return;
       }
 
-      track.name = newName;
+      route.name = newName;
       renderTracksList();
-      showToast("Trasa přejmenována.");
+      if (editingPlanId === id) updateMeasureTitle();
+      showToast("Přejmenováno.");
     };
 
-    window.deleteTrack = async (id) => {
+    window.deleteRoute = async (kind, id) => {
       if (!currentUser) return;
-      const track = tracksById.get(id);
-      if (!track) return;
+      const { mapById, hiddenSet, groupLayer } = getRouteCollections(kind);
+      const route = mapById.get(id);
+      if (!route) return;
 
-      if (!confirm(`Opravdu smazat trasu "${track.name}"?`)) return;
+      const label = kind === "planned" ? "plán" : "trasu";
+      if (!confirm(`Opravdu smazat ${label} "${route.name}"?`)) return;
 
       const { error } = await sb.from("tracks").delete().eq("id", id);
       if (error) {
         console.error(error);
-        showToast("Nepodařilo se smazat trasu.");
+        showToast("Nepodařilo se smazat.");
         return;
       }
 
-      if (tracksLayer.hasLayer(track.layer)) tracksLayer.removeLayer(track.layer);
-      tracksById.delete(id);
-      hiddenTrackIds.delete(id);
+      if (groupLayer.hasLayer(route.layer)) groupLayer.removeLayer(route.layer);
+      mapById.delete(id);
+      hiddenSet.delete(id);
+      if (editingPlanId === id) {
+        editingPlanId = null;
+        updateMeasureTitle();
+      }
       renderTracksList();
-      showToast("Trasa smazána.");
+      showToast(kind === "planned" ? "Plán smazán." : "Trasa smazána.");
     };
 
     function parseGpxToGeoJson(xmlText) {
@@ -1093,7 +1500,7 @@ ${ptsXml}
       if (lines.length === 0) return null;
       return {
         type: "Feature",
-        properties: {},
+        properties: { kind: "walked" },
         geometry: { type: "MultiLineString", coordinates: lines }
       };
     }
@@ -1133,7 +1540,7 @@ ${ptsXml}
     });
 
     // =========================================================================
-    // PŘEPÍNAČE (Mlha, Trasy, Úpravy, GPS)
+    // PŘEPÍNAČE (Mlha, Trasy, Plány, Úpravy, GPS)
     // =========================================================================
     document.getElementById("btn-fog").addEventListener("click", (e) => {
       const btn = e.currentTarget;
@@ -1158,13 +1565,20 @@ ${ptsXml}
       e.currentTarget.classList.toggle("active", tracksVisible);
       if (tracksVisible) {
         tracksLayer.addTo(map);
-        tracksLayer.bringToFront();
-        if (measureMode) {
-          measureLineBg.bringToFront();
-          measureLineFg.bringToFront();
-        }
+        syncLayerOrder();
       } else {
         map.removeLayer(tracksLayer);
+      }
+    });
+
+    document.getElementById("btn-planned").addEventListener("click", (e) => {
+      plannedVisible = !plannedVisible;
+      e.currentTarget.classList.toggle("planned-on", plannedVisible);
+      if (plannedVisible) {
+        plannedLayer.addTo(map);
+        syncLayerOrder();
+      } else {
+        map.removeLayer(plannedLayer);
       }
     });
 
@@ -1230,6 +1644,8 @@ ${ptsXml}
             gpsMarker.setLatLng(latlng);
             gpsCircle.setLatLng(latlng).setRadius(accuracy);
           }
+
+          syncLayerOrder();
 
           if (!gpsCenteredOnce) {
             map.setView(latlng, Math.max(map.getZoom(), 15));
@@ -1325,7 +1741,7 @@ ${ptsXml}
       }
       applyAuthUI(data.user);
       togglePanel("panel-auth", false);
-      showToast("Přihlášeno — můžete upravovat hexy i spravovat trasy.");
+      showToast("Přihlášeno — můžete upravovat hexy, trasy i plány.");
     });
 
     sb.auth.getSession().then(({ data }) => applyAuthUI(data.session?.user || null));
