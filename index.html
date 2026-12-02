@@ -53,6 +53,19 @@
       align-items: flex-end;
     }
 
+    .menu-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+      max-height: calc(100vh - 70px);
+      overflow-y: auto;
+      padding: 2px 2px 4px 2px;
+    }
+    .menu-items.collapsed {
+      display: none;
+    }
+
     .btn {
       background: var(--bg);
       color: var(--text);
@@ -76,9 +89,11 @@
     .btn.planned-on { background: var(--purple); color: #fff; border-color: var(--purple); }
     .btn.edit-on { background: var(--orange); color: #fff; border-color: var(--orange); }
     .btn.measure-on { background: #111827; color: #fff; border-color: #111827; }
+    .btn.menu-toggle { font-weight: 700; }
+    .btn.menu-toggle.open { background: #1f2937; color: #fff; border-color: #1f2937; }
     .btn.hidden { display: none; }
 
-    /* Vyskakovací panely (Barvy / Přihlášení / Správa tras / Měření) */
+    /* Vyskakovací panely (Volby / Přihlášení / Správa tras / Měření) */
     .panel {
       position: fixed;
       bottom: 16px;
@@ -90,6 +105,8 @@
       border-radius: 14px;
       padding: 14px 16px;
       width: min(370px, calc(100vw - 24px));
+      max-height: 76vh;
+      overflow-y: auto;
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
       display: none;
     }
@@ -119,7 +136,27 @@
       flex-shrink: 0;
     }
 
+    .option-section {
+      padding-top: 10px;
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .option-section:first-of-type {
+      padding-top: 0;
+      margin-top: 0;
+      border-top: none;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
     .field { margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
     .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .field input[type="email"],
     .field input[type="password"] {
@@ -134,14 +171,29 @@
 
     .preset-btn {
       flex: 1;
-      padding: 6px 8px;
+      padding: 6px 6px;
       font-size: 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: #f9fafb;
+      color: var(--text);
       cursor: pointer;
+      text-align: center;
+      line-height: 1.2;
     }
     .preset-btn:hover { border-color: var(--blue); }
+    .preset-btn.selected {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+      font-weight: 600;
+    }
+    .preset-sub {
+      display: block;
+      font-size: 10px;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
 
     .color-readout {
       font-family: ui-monospace, monospace;
@@ -396,15 +448,18 @@
   </div>
 
   <div class="controls">
-    <button id="btn-gps" class="btn" title="Zobrazit mou polohu">📍 Poloha</button>
-    <button id="btn-fog" class="btn active" title="Přepnout režim mlhy">🌫️ Mlha</button>
-    <button id="btn-tracks" class="btn active" title="Zobrazit/skrýt projité trasy">〰️ Trasy (0)</button>
-    <button id="btn-planned" class="btn planned-on" title="Zobrazit/skrýt naplánované trasy">🧭 Plány (0)</button>
-    <button id="btn-track-mgr" class="btn" title="Správa projitých i naplánovaných tras">📋 Správa tras</button>
-    <button id="btn-measure" class="btn" title="Měření vzdálenosti a plánování trasy">📏 Měření</button>
-    <button id="btn-style" class="btn" title="Ladění barev mlhy">🎨 Barvy</button>
-    <button id="btn-edit" class="btn hidden" title="Zapnout/vypnout klikání na hexy">✏️ Úpravy: VYP</button>
-    <button id="btn-auth" class="btn" title="Přihlásit se pro úpravy">🔒 Přihlásit</button>
+    <button id="btn-menu" class="btn menu-toggle" aria-expanded="false" title="Zobrazit/skrýt ovládací prvky">☰ Menu</button>
+    <div id="menu-items" class="menu-items">
+      <button id="btn-gps" class="btn" title="Zobrazit mou polohu">📍 Poloha</button>
+      <button id="btn-fog" class="btn active" title="Přepnout režim mlhy">🌫️ Mlha</button>
+      <button id="btn-tracks" class="btn active" title="Zobrazit/skrýt projité trasy">〰️ Trasy (0)</button>
+      <button id="btn-planned" class="btn planned-on" title="Zobrazit/skrýt naplánované trasy">🧭 Plány (0)</button>
+      <button id="btn-track-mgr" class="btn" title="Správa projitých i naplánovaných tras">📋 Správa tras</button>
+      <button id="btn-measure" class="btn" title="Měření vzdálenosti a plánování trasy">📏 Měření</button>
+      <button id="btn-options" class="btn" title="Barvy mlhy a rychlost chůze">⚙️ Volby</button>
+      <button id="btn-edit" class="btn hidden" title="Zapnout/vypnout klikání na hexy">✏️ Úpravy: VYP</button>
+      <button id="btn-auth" class="btn" title="Přihlásit se pro úpravy">🔒 Přihlásit</button>
+    </div>
     <input id="gpx-input" type="file" accept=".gpx" multiple style="display:none" />
   </div>
 
@@ -468,31 +523,51 @@
     </div>
   </div>
 
-  <!-- Panel pro ladění barev a průhlednosti -->
-  <div id="panel-style" class="panel">
+  <!-- Panel Volby (Rychlost chůze + Barvy mlhy) -->
+  <div id="panel-options" class="panel">
     <div class="panel-header">
-      <span>Ladění mlhy (neprojité hexy)</span>
-      <button class="close-x" onclick="togglePanel('panel-style', false)">✕</button>
+      <span>Volby</span>
+      <button class="close-x" onclick="togglePanel('panel-options', false)">✕</button>
     </div>
-    <div class="field">
-      <label>Rychlé předvolby</label>
-      <div class="row">
-        <button class="preset-btn" onclick="applyPreset('#ffffff', 0.62, '#4C72B0')">Bílá mlha</button>
-        <button class="preset-btn" onclick="applyPreset('#2b2d42', 0.34, '#4C72B0')">Šedý stín</button>
-        <button class="preset-btn" onclick="applyPreset('#4C72B0', 0.28, '#4C72B0')">Ocelová</button>
+
+    <div class="option-section">
+      <div class="section-title">Rychlost chůze (odhad času)</div>
+      <div class="field">
+        <div class="row">
+          <button class="preset-btn speed-preset" data-speed="3" onclick="setWalkSpeed(3.0)">3,0<span class="preset-sub">Zima / terén</span></button>
+          <button class="preset-btn speed-preset" data-speed="4" onclick="setWalkSpeed(4.0)">4,0<span class="preset-sub">Pohoda</span></button>
+          <button class="preset-btn speed-preset" data-speed="4.8" onclick="setWalkSpeed(4.8)">4,8<span class="preset-sub">Běžná</span></button>
+          <button class="preset-btn speed-preset" data-speed="6" onclick="setWalkSpeed(6.0)">6,0<span class="preset-sub">Svižná</span></button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Vlastní tempo: <strong id="lbl-speed">4,8 km/h</strong></label>
+        <input id="inp-speed" type="range" min="2.0" max="8.0" step="0.1" value="4.8" />
       </div>
     </div>
-    <div class="field row">
-      <label style="margin:0; flex:1;">Barva mlhy:</label>
-      <input id="inp-fog-color" type="color" value="#2b2d42" />
-      <label style="margin:0 0 0 8px;">Mřížka:</label>
-      <input id="inp-border-color" type="color" value="#4C72B0" />
+
+    <div class="option-section">
+      <div class="section-title">Mlha a mřížka (neprojité hexy)</div>
+      <div class="field">
+        <label>Rychlé předvolby</label>
+        <div class="row">
+          <button class="preset-btn" onclick="applyPreset('#ffffff', 0.62, '#4C72B0')">Bílá mlha</button>
+          <button class="preset-btn" onclick="applyPreset('#2b2d42', 0.34, '#4C72B0')">Šedý stín</button>
+          <button class="preset-btn" onclick="applyPreset('#4C72B0', 0.28, '#4C72B0')">Ocelová</button>
+        </div>
+      </div>
+      <div class="field row">
+        <label style="margin:0; flex:1;">Barva mlhy:</label>
+        <input id="inp-fog-color" type="color" value="#2b2d42" />
+        <label style="margin:0 0 0 8px;">Mřížka:</label>
+        <input id="inp-border-color" type="color" value="#4C72B0" />
+      </div>
+      <div class="field">
+        <label>Krytí (průhlednost): <strong id="lbl-opacity">34 %</strong></label>
+        <input id="inp-opacity" type="range" min="0.05" max="0.85" step="0.01" value="0.34" />
+      </div>
+      <div class="color-readout" id="color-readout"></div>
     </div>
-    <div class="field">
-      <label>Krytí (průhlednost): <strong id="lbl-opacity">34 %</strong></label>
-      <input id="inp-opacity" type="range" min="0.05" max="0.85" step="0.01" value="0.34" />
-    </div>
-    <div class="color-readout" id="color-readout"></div>
   </div>
 
   <!-- Panel pro přihlášení -->
@@ -548,13 +623,19 @@
     let currentUser = null;
     let editMode = false;
     let measureMode = false;
+    let menuOpen = window.innerWidth > 768;
 
     // 3 režimy: 'fog' (mlha) -> 'grid' (jen mřížka) -> 'clean' (čistá mapa)
     let fogMode = "fog";
     let tracksVisible = true;
     let plannedVisible = true;
 
-    const defaultStyle = { fogColor: "#2b2d42", fogOpacity: 0.34, borderColor: "#4C72B0" };
+    const defaultStyle = {
+      fogColor: "#2b2d42",
+      fogOpacity: 0.34,
+      borderColor: "#4C72B0",
+      walkSpeedKmh: 4.8
+    };
     let styleConfig = Object.assign(
       {},
       defaultStyle,
@@ -585,7 +666,7 @@
     const plannedLayer = L.featureGroup().addTo(map);
 
     // =========================================================================
-    // POMOCNÉ FUNKCE UI A POŘADÍ VRSTEV
+    // POMOCNÉ FUNKCE UI, MENU A POŘADÍ VRSTEV
     // =========================================================================
     let toastTimer = null;
     function showToast(msg) {
@@ -604,19 +685,50 @@
         .replace(/"/g, "&quot;");
     }
 
+    function updateMenuButtonLabel() {
+      const btn = document.getElementById("btn-menu");
+      if (menuOpen) {
+        btn.textContent = "✕ Menu";
+      } else if (editMode) {
+        btn.textContent = "☰ Menu • ✏️";
+      } else if (measureMode) {
+        btn.textContent = "☰ Menu • 📏";
+      } else {
+        btn.textContent = "☰ Menu";
+      }
+      btn.classList.toggle("open", menuOpen);
+      btn.setAttribute("aria-expanded", String(menuOpen));
+    }
+
+    function setMenuOpen(open) {
+      menuOpen = open;
+      document.getElementById("menu-items").classList.toggle("collapsed", !open);
+      updateMenuButtonLabel();
+    }
+
+    document.getElementById("btn-menu").addEventListener("click", () => {
+      setMenuOpen(!menuOpen);
+    });
+
     function togglePanel(id, forceState) {
       if (id !== "panel-measure" && measureMode) {
         setMeasureMode(false);
       }
-      ["panel-style", "panel-auth", "panel-tracks", "panel-measure"].forEach(pid => {
+      let openedNow = false;
+      ["panel-options", "panel-auth", "panel-tracks", "panel-measure"].forEach(pid => {
         const el = document.getElementById(pid);
         if (pid === id) {
           const open = forceState !== undefined ? forceState : !el.classList.contains("open");
           el.classList.toggle("open", open);
+          if (open) openedNow = true;
         } else {
           el.classList.remove("open");
         }
       });
+      // Na telefonu při otevření spodního panelu menu sbalíme, aby nepřekrývalo obrazovku
+      if (openedNow && window.innerWidth <= 768) {
+        setMenuOpen(false);
+      }
     }
 
     function updateStats() {
@@ -629,6 +741,10 @@
     function formatDistance(meters) {
       if (meters < 1000) return `${Math.round(meters)} m`;
       return `${(meters / 1000).toFixed(2).replace(".", ",")} km`;
+    }
+
+    function formatSpeedLabel(speedKmh) {
+      return `${Number(speedKmh).toFixed(1).replace(".", ",")} km/h`;
     }
 
     function calcGeoJsonDistanceMeters(geojson) {
@@ -806,11 +922,14 @@
     let lastMeasureDragTime = 0;
 
     function formatWalkTime(meters) {
-      const mins = Math.round(meters / 80);
-      if (mins < 60) return `~${mins} min chůze`;
+      const speedKmh = Number(styleConfig.walkSpeedKmh) || 4.8;
+      const metersPerMin = (speedKmh * 1000) / 60;
+      const mins = Math.round(meters / metersPerMin);
+      const speedTag = formatSpeedLabel(speedKmh);
+      if (mins < 60) return `~${mins} min (${speedTag})`;
       const h = Math.floor(mins / 60);
       const m = mins % 60;
-      return `~${h} h ${m} min chůze`;
+      return `~${h} h ${m} min (${speedTag})`;
     }
 
     function formatPointCount(n) {
@@ -974,10 +1093,14 @@
           btnEdit.textContent = "✏️ Úpravy: VYP";
           btnEdit.classList.remove("edit-on");
         }
-        ["panel-style", "panel-auth", "panel-tracks"].forEach(pid => {
+        ["panel-options", "panel-auth", "panel-tracks"].forEach(pid => {
           document.getElementById(pid).classList.remove("open");
         });
         panel.classList.add("open");
+
+        if (window.innerWidth <= 768) {
+          setMenuOpen(false);
+        }
 
         if (!map.hasLayer(measureLayer)) measureLayer.addTo(map);
         renderMeasureAll();
@@ -986,6 +1109,7 @@
         panel.classList.remove("open");
         if (map.hasLayer(measureLayer)) map.removeLayer(measureLayer);
       }
+      updateMenuButtonLabel();
     }
 
     window.setMeasureMode = setMeasureMode;
@@ -1278,7 +1402,6 @@ ${ptsXml}
         }
       });
 
-      // Vyčistit případná stará skrytá ID, která už v DB neexistují
       hiddenTrackIds.forEach(id => { if (!tracksById.has(id)) hiddenTrackIds.delete(id); });
       hiddenPlannedIds.forEach(id => { if (!plannedById.has(id)) hiddenPlannedIds.delete(id); });
 
@@ -1313,7 +1436,6 @@ ${ptsXml}
       if (show) {
         hiddenSet.delete(id);
         if (!groupLayer.hasLayer(route.layer)) route.layer.addTo(groupLayer);
-        // Pokud uživatel ručně zapne konkrétní trasu, ujistíme se, že je vidět i hlavní vrstva
         if (kind === "planned" && !plannedVisible) {
           plannedVisible = true;
           document.getElementById("btn-planned").classList.add("planned-on");
@@ -1587,6 +1709,7 @@ ${ptsXml}
       if (editMode && measureMode) setMeasureMode(false);
       e.currentTarget.textContent = editMode ? "✏️ Úpravy: ZAP" : "✏️ Úpravy: VYP";
       e.currentTarget.classList.toggle("edit-on", editMode);
+      updateMenuButtonLabel();
       showToast(editMode ? "Klikáním na hexy měníte jejich stav." : "Úpravy uzamčeny proti nechtěnému kliknutí.");
     });
 
@@ -1663,9 +1786,18 @@ ${ptsXml}
     });
 
     // =========================================================================
-    // LADĚNÍ BAREV MLHY
+    // VOLBY (Rychlost chůze + Ladění barev mlhy)
     // =========================================================================
-    function syncStyleInputs() {
+    function syncOptionInputs() {
+      const speed = Number(styleConfig.walkSpeedKmh) || 4.8;
+      document.getElementById("inp-speed").value = speed;
+      document.getElementById("lbl-speed").textContent = formatSpeedLabel(speed);
+
+      document.querySelectorAll(".speed-preset").forEach(btn => {
+        const presetVal = parseFloat(btn.dataset.speed);
+        btn.classList.toggle("selected", Math.abs(presetVal - speed) < 0.05);
+      });
+
       document.getElementById("inp-fog-color").value = styleConfig.fogColor;
       document.getElementById("inp-border-color").value = styleConfig.borderColor;
       document.getElementById("inp-opacity").value = styleConfig.fogOpacity;
@@ -1677,19 +1809,26 @@ ${ptsXml}
     function updateStyleConfig(partial) {
       Object.assign(styleConfig, partial);
       localStorage.setItem("brno_hex_style", JSON.stringify(styleConfig));
-      syncStyleInputs();
+      syncOptionInputs();
       refreshAllHexStyles();
+      if (measurePoints.length > 0) {
+        updateMeasureLineAndStats();
+      }
     }
+
+    window.setWalkSpeed = (kmh) => {
+      updateStyleConfig({ walkSpeedKmh: Number(kmh) });
+    };
 
     window.applyPreset = (fogColor, fogOpacity, borderColor) => {
       updateStyleConfig({ fogColor, fogOpacity, borderColor });
     };
 
-    document.getElementById("btn-style").addEventListener("click", () => togglePanel("panel-style"));
+    document.getElementById("btn-options").addEventListener("click", () => togglePanel("panel-options"));
+    document.getElementById("inp-speed").addEventListener("input", (e) => updateStyleConfig({ walkSpeedKmh: parseFloat(e.target.value) }));
     document.getElementById("inp-fog-color").addEventListener("input", (e) => updateStyleConfig({ fogColor: e.target.value }));
     document.getElementById("inp-border-color").addEventListener("input", (e) => updateStyleConfig({ borderColor: e.target.value }));
     document.getElementById("inp-opacity").addEventListener("input", (e) => updateStyleConfig({ fogOpacity: parseFloat(e.target.value) }));
-    syncStyleInputs();
 
     // =========================================================================
     // PŘIHLÁŠENÍ (Supabase Auth)
@@ -1716,6 +1855,7 @@ ${ptsXml}
         status.textContent = "Režim prohlížení";
       }
 
+      updateMenuButtonLabel();
       renderTracksList();
     }
 
@@ -1744,6 +1884,8 @@ ${ptsXml}
       showToast("Přihlášeno — můžete upravovat hexy, trasy i plány.");
     });
 
+    setMenuOpen(menuOpen);
+    syncOptionInputs();
     sb.auth.getSession().then(({ data }) => applyAuthUI(data.session?.user || null));
     initData();
   </script>
