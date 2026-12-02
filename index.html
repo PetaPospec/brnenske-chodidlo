@@ -28,12 +28,24 @@
     #map.measuring,
     #map.placing-poi { cursor: crosshair; }
 
-    /* Horní lišta se statistikou (kliknutím otevře detailní statistiky) */
-    .stats-pill {
+    /* Levý horní sloupec: statistika + tlačítko Refresh ve spořiči dat */
+    .top-left-stack {
       position: fixed;
       top: 12px;
       left: 54px;
       z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    .top-left-stack > * {
+      pointer-events: auto;
+    }
+
+    /* Horní lišta se statistikou (kliknutím otevře detailní statistiky) */
+    .stats-pill {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -98,11 +110,24 @@
     .btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
     .btn.planned-on { background: var(--purple); color: #fff; border-color: var(--purple); }
     .btn.poi-on { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .btn.saver-on { background: var(--green); color: #fff; border-color: var(--green); }
     .btn.edit-on { background: var(--orange); color: #fff; border-color: var(--orange); }
     .btn.measure-on { background: #111827; color: #fff; border-color: #111827; }
     .btn.menu-toggle { font-weight: 700; }
     .btn.menu-toggle.open { background: #1f2937; color: #fff; border-color: #1f2937; }
     .btn.hidden { display: none; }
+
+    /* Tlačítko Refresh pro spořič dat (pod statistikou vlevo nahoře) */
+    .btn.refresh-btn {
+      border: 1.5px solid var(--green);
+      color: #15803d;
+      padding: 8px 12px;
+    }
+    .btn.refresh-btn.needs-refresh {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green);
+    }
 
     /* Vyskakovací panely */
     .panel {
@@ -462,6 +487,18 @@
       border-radius: 9px;
       background: #f9fafb;
     }
+    .track-item.expanded,
+    #panel-tracks.show-full-names .track-item {
+      align-items: flex-start;
+    }
+    .track-item.expanded input[type="checkbox"],
+    #panel-tracks.show-full-names .track-item input[type="checkbox"] {
+      margin-top: 2px;
+    }
+    .track-item.expanded .poi-color-dot,
+    #panel-tracks.show-full-names .track-item .poi-color-dot {
+      margin-top: 5px;
+    }
     .track-item.planned-item { border-left: 3px solid var(--purple); }
     .track-item.poi-item { border-left: 3px solid var(--teal); }
     .track-item input[type="checkbox"] {
@@ -491,6 +528,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      line-height: 1.3;
     }
     .track-info:hover .track-name { color: var(--blue); }
     .track-item.planned-item .track-info:hover .track-name { color: var(--purple); }
@@ -501,6 +539,101 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+    .track-item.expanded .track-name,
+    .track-item.expanded .track-date,
+    #panel-tracks.show-full-names .track-name,
+    #panel-tracks.show-full-names .track-date {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: unset;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .expand-name-btn {
+      background: #eef2f7;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      cursor: pointer;
+      line-height: 1.2;
+      flex-shrink: 0;
+      display: none;
+    }
+    .expand-name-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .expand-name-btn:hover {
+      background: #e5e7eb;
+      color: var(--text);
+    }
+    #panel-tracks.show-full-names .expand-name-btn {
+      display: none !important;
+    }
+    .panel-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .mini-toggle-btn {
+      background: #f3f4f6;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-toggle-btn:hover { border-color: var(--blue); color: var(--text); }
+    .mini-toggle-btn.active {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+    }
+
+    /* GPS poloha se směrovým kuželem (kompas) */
+    .gps-pos-icon {
+      background: transparent;
+      border: none;
+      pointer-events: none;
+    }
+    .gps-pos-root {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      pointer-events: none;
+    }
+    .gps-cone-rotator {
+      position: absolute;
+      inset: 0;
+      transform-origin: center center;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      will-change: transform;
+    }
+    .gps-cone-rotator.visible {
+      opacity: 1;
+    }
+    .gps-dot-core {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 16px;
+      height: 16px;
+      margin: -8px 0 0 -8px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
     }
     .track-actions {
       display: flex;
@@ -570,7 +703,7 @@
       transform: scale(1.12);
     }
 
-    /* Vzhled špendlíku a tooltipu na mapě */
+    /* Vzhled špendlíku, trasových popupů a tooltipů na mapě */
     .poi-pin-wrap {
       background: transparent;
       border: none;
@@ -619,6 +752,48 @@
       font-family: ui-monospace, monospace;
       font-size: 10px;
       color: var(--muted);
+    }
+    .route-popup-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+    .route-popup-badge.walked {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .route-popup-badge.planned {
+      background: #f3e8ff;
+      color: #6d28d9;
+    }
+    .route-popup-meta {
+      font-size: 12px;
+      color: #374151;
+      margin-bottom: 3px;
+    }
+    .route-popup-date {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .route-popup-btn {
+      margin-top: 7px;
+      width: 100%;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #d8b4fe;
+      border-radius: 7px;
+      background: #faf5ff;
+      color: #6d28d9;
+      cursor: pointer;
+    }
+    .route-popup-btn:hover {
+      background: #f3e8ff;
     }
 
     /* Panel měření vzdálenosti */
@@ -746,9 +921,12 @@
 <body>
   <div id="map"></div>
 
-  <div id="stats-pill" class="stats-pill" title="Klikněte pro otevření detailních statistik">
-    <div>Prozkoumáno: <strong id="stat-count">0 / 0</strong> (<span id="stat-pct">0 %</span>) 📊</div>
-    <div class="stats-sub" id="auth-status">Režim prohlížení</div>
+  <div class="top-left-stack">
+    <div id="stats-pill" class="stats-pill" title="Klikněte pro otevření detailních statistik">
+      <div>Prozkoumáno: <strong id="stat-count">0 / 0</strong> (<span id="stat-pct">0 %</span>) 📊</div>
+      <div class="stats-sub" id="auth-status">Režim prohlížení</div>
+    </div>
+    <button id="btn-tile-refresh" class="btn refresh-btn hidden" title="Načíst aktuální dlaždice mapy pro tento výřez">🔄 Refresh</button>
   </div>
 
   <div class="controls">
@@ -762,6 +940,7 @@
       <button id="btn-track-mgr" class="btn" title="Správa projitých tras, plánů a špendlíků">📋 Trasy a body</button>
       <button id="btn-measure" class="btn" title="Měření vzdálenosti a plánování trasy">📏 Měření</button>
       <button id="btn-stats" class="btn" title="Detailní statistiky průzkumu">📊 Statistiky</button>
+      <button id="btn-data-saver" class="btn" title="Zastaví automatické stahování dlaždic při posunu a přiblížení">📶 Spořič dat: VYP</button>
       <button id="btn-options" class="btn" title="Podklady, rychlost chůze, barvy a záloha">⚙️ Volby</button>
       <button id="btn-edit" class="btn hidden" title="Zapnout/vypnout klikání na hexy">✏️ Úpravy: VYP</button>
       <button id="btn-auth" class="btn" title="Přihlásit se pro úpravy">🔒 Přihlásit</button>
@@ -846,7 +1025,10 @@
   <div id="panel-tracks" class="panel">
     <div class="panel-header">
       <span id="tracks-panel-title">Správa tras a bodů</span>
-      <button class="close-x" onclick="togglePanel('panel-tracks', false)">✕</button>
+      <div class="panel-header-actions">
+        <button id="btn-full-names" class="mini-toggle-btn" title="Zobrazit/sbalit celé názvy všech položek">Celé názvy</button>
+        <button class="close-x" onclick="togglePanel('panel-tracks', false)">✕</button>
+      </div>
     </div>
     <div class="tabs">
       <button class="tab-btn active" data-tab="walked" onclick="switchTracksTab('walked')" id="tab-walked">Projité (0)</button>
@@ -994,30 +1176,90 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     // =========================================================================
-    // MAPOVÉ PODKLADY
+    // MAPOVÉ PODKLADY + VRSTVA PRO SPOŘIČ DAT
     // =========================================================================
     const BASE_MAPS = {
       osm: {
         name: "OSM Klasik",
         url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-        options: { maxZoom: 19, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap contributors" }
+        options: { maxZoom: 19, maxNativeZoom: 19, keepBuffer: 2, attribution: "&copy; OpenStreetMap contributors" }
       },
       topo: {
         name: "Turistická",
         url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
-        options: { maxZoom: 19, maxNativeZoom: 17, attribution: "&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap" }
+        options: { maxZoom: 19, maxNativeZoom: 17, keepBuffer: 2, attribution: "&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap" }
       },
       sat: {
         name: "Satelit",
         url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        options: { maxZoom: 19, maxNativeZoom: 18, attribution: "Tiles &copy; Esri" }
+        options: { maxZoom: 19, maxNativeZoom: 18, keepBuffer: 2, attribution: "Tiles &copy; Esri" }
       },
       dark: {
         name: "Tmavá",
         url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        options: { maxZoom: 19, maxNativeZoom: 19, attribution: "&copy; OpenStreetMap &copy; CARTO" }
+        options: { maxZoom: 19, maxNativeZoom: 19, keepBuffer: 2, attribution: "&copy; OpenStreetMap &copy; CARTO" }
       }
     };
+
+    // Vlastní TileLayer, který ve spořiči dat drží a plynule škáluje již načtené dlaždice bez nových požadavků
+    const DataSaverTileLayer = L.TileLayer.extend({
+      initialize: function (url, options) {
+        L.TileLayer.prototype.initialize.call(this, url, options);
+        this._dataSaverFrozen = false;
+      },
+
+      _setView: function (center, zoom, noPrune, noUpdate) {
+        if (this._dataSaverFrozen) {
+          this._setZoomTransforms(center, zoom);
+          return;
+        }
+        L.TileLayer.prototype._setView.call(this, center, zoom, noPrune, noUpdate);
+      },
+
+      _update: function (center) {
+        if (this._dataSaverFrozen) return;
+        L.TileLayer.prototype._update.call(this, center);
+      },
+
+      _onMoveEnd: function () {
+        if (this._dataSaverFrozen) return;
+        L.TileLayer.prototype._onMoveEnd.call(this);
+      },
+
+      _invalidateAll: function () {
+        if (this._dataSaverFrozen) return;
+        L.TileLayer.prototype._invalidateAll.call(this);
+      },
+
+      setFrozen: function (frozen) {
+        const wasFrozen = this._dataSaverFrozen;
+        this._dataSaverFrozen = !!frozen;
+        if (wasFrozen && !this._dataSaverFrozen && this._map) {
+          this._setView(this._map.getCenter(), this._map.getZoom(), false, false);
+        }
+      },
+
+      refreshOnce: function () {
+        if (!this._map) return false;
+        // Vyčistit případné dříve nenačtené / chybové dlaždice, aby šly stáhnout znovu
+        for (const key in this._tiles) {
+          if (!this._tiles[key].loaded) {
+            this._removeTile(key);
+          }
+        }
+        const prevFrozen = this._dataSaverFrozen;
+        this._dataSaverFrozen = false;
+        L.TileLayer.prototype._setView.call(
+          this,
+          this._map.getCenter(),
+          this._map.getZoom(),
+          false,
+          false
+        );
+        this._dataSaverFrozen = prevFrozen;
+        return !!this._loading;
+      }
+    });
 
     // =========================================================================
     // STAV APLIKACE
@@ -1037,6 +1279,7 @@
 
     const poisById = new Map();
     const hiddenPoiIds = new Set();
+    const expandedListItems = new Set();
 
     let activeTracksTab = "walked";
     let editingPlanId = null;
@@ -1051,6 +1294,9 @@
     let totalHexes = 0;
     let hexLayer = null;
     let activeTileLayer = null;
+    let refreshSafetyTimer = null;
+    let tilesDirtyInSaver = false;
+
     let currentUser = null;
     let editMode = false;
     let measureMode = false;
@@ -1067,7 +1313,9 @@
       fogOpacity: 0.34,
       borderColor: "#4C72B0",
       walkSpeedKmh: 4.8,
-      baseMap: "osm"
+      baseMap: "osm",
+      dataSaver: false,
+      expandRouteNames: false
     };
     let styleConfig = Object.assign(
       {},
@@ -1075,33 +1323,133 @@
       JSON.parse(localStorage.getItem("brno_hex_style") || "{}")
     );
     if (!BASE_MAPS[styleConfig.baseMap]) styleConfig.baseMap = "osm";
+    styleConfig.dataSaver = !!styleConfig.dataSaver;
+    styleConfig.expandRouteNames = !!styleConfig.expandRouteNames;
 
     const TRACK_STYLE_NORMAL = { color: "#e63946", weight: 2.5, opacity: 0.85 };
+    const TRACK_STYLE_HOVER = { color: "#e63946", weight: 4.5, opacity: 1 };
     const TRACK_STYLE_HIGHLIGHT = { color: "#DD8452", weight: 5, opacity: 1 };
 
     const PLANNED_STYLE_NORMAL = { color: "#7c3aed", weight: 3, opacity: 0.9, dashArray: "8, 6" };
+    const PLANNED_STYLE_HOVER = { color: "#7c3aed", weight: 5, opacity: 1, dashArray: "8, 6" };
     const PLANNED_STYLE_HIGHLIGHT = { color: "#a855f7", weight: 5.5, opacity: 1, dashArray: "8, 6" };
 
     // =========================================================================
-    // INICIALIZACE MAPY A PODKLADŮ
+    // INICIALIZACE MAPY, VRSTEV (PANES) A PODKLADŮ
     // =========================================================================
     const map = L.map("map", {
       center: [49.1951, 16.6068],
-      zoom: 13,
-      preferCanvas: true
+      zoom: 13
     });
+
+    // Oddělené vrstvy: hexy přesný klik (tolerance 0), trasy pohodlný tap prstem (tolerance 10)
+    map.createPane("hexPane").style.zIndex = 410;
+    map.createPane("routePane").style.zIndex = 430;
+    map.createPane("measurePane").style.zIndex = 450;
+    map.createPane("gpsPane").style.zIndex = 470;
+
+    // routeRenderer přidáme na mapu jako první, aby při běžném prohlížení dostal klik na trasu před hexem pod ní
+    const routeRenderer = L.canvas({ pane: "routePane", padding: 0.5, tolerance: 10 }).addTo(map);
+    const hexRenderer = L.canvas({ pane: "hexPane", padding: 0.5, tolerance: 0 }).addTo(map);
+    const measureRenderer = L.canvas({ pane: "measurePane", padding: 0.5, tolerance: 0 }).addTo(map);
+    const gpsRenderer = L.canvas({ pane: "gpsPane", padding: 0.5, tolerance: 0 }).addTo(map);
+
+    function setRefreshButtonLoading(loading) {
+      const btn = document.getElementById("btn-tile-refresh");
+      clearTimeout(refreshSafetyTimer);
+      if (loading) {
+        btn.textContent = "⏳ Načítám...";
+        refreshSafetyTimer = setTimeout(() => {
+          btn.textContent = "🔄 Refresh";
+        }, 12000);
+      } else {
+        btn.textContent = "🔄 Refresh";
+      }
+    }
+
+    function syncDataSaverUI() {
+      const enabled = !!styleConfig.dataSaver;
+      const btnSaver = document.getElementById("btn-data-saver");
+      const btnRefresh = document.getElementById("btn-tile-refresh");
+
+      btnSaver.textContent = enabled ? "📶 Spořič dat: ZAP" : "📶 Spořič dat: VYP";
+      btnSaver.classList.toggle("saver-on", enabled);
+
+      btnRefresh.classList.toggle("hidden", !enabled);
+      btnRefresh.classList.toggle("needs-refresh", enabled && tilesDirtyInSaver);
+    }
 
     function applyBaseMap(key) {
       const cfg = BASE_MAPS[key] || BASE_MAPS.osm;
       if (activeTileLayer) {
+        activeTileLayer.off("loading");
+        activeTileLayer.off("load");
         map.removeLayer(activeTileLayer);
       }
-      activeTileLayer = L.tileLayer(cfg.url, cfg.options).addTo(map);
+
+      activeTileLayer = new DataSaverTileLayer(cfg.url, cfg.options).addTo(map);
       activeTileLayer.bringToBack();
+
+      activeTileLayer.on("loading", () => {
+        if (styleConfig.dataSaver) setRefreshButtonLoading(true);
+      });
+      activeTileLayer.on("load", () => {
+        tilesDirtyInSaver = false;
+        setRefreshButtonLoading(false);
+        syncDataSaverUI();
+      });
+
+      // První výřez zvoleného podkladu se načte, a pokud je zapnutý spořič dat, hned poté se vrstva zamkne
+      if (styleConfig.dataSaver) {
+        activeTileLayer.setFrozen(true);
+      }
+
+      tilesDirtyInSaver = false;
       document.getElementById("map").classList.toggle("dark-base", key === "dark");
+      syncDataSaverUI();
     }
 
     applyBaseMap(styleConfig.baseMap);
+
+    // Označení tlačítka Refresh při posunu nebo přiblížení v režimu spořiče dat
+    map.on("moveend zoomend", () => {
+      if (styleConfig.dataSaver && activeTileLayer && activeTileLayer._dataSaverFrozen) {
+        tilesDirtyInSaver = true;
+        syncDataSaverUI();
+      }
+    });
+
+    document.getElementById("btn-data-saver").addEventListener("click", () => {
+      const nextState = !styleConfig.dataSaver;
+      styleConfig.dataSaver = nextState;
+      localStorage.setItem("brno_hex_style", JSON.stringify(styleConfig));
+
+      if (activeTileLayer) {
+        activeTileLayer.setFrozen(nextState);
+      }
+
+      tilesDirtyInSaver = false;
+      setRefreshButtonLoading(false);
+      syncDataSaverUI();
+      showToast(
+        nextState
+          ? "Spořič dat ZAP — nové dlaždice se načtou až po kliknutí na 🔄 Refresh."
+          : "Spořič dat VYP — mapa se opět načítá automaticky."
+      );
+    });
+
+    document.getElementById("btn-tile-refresh").addEventListener("click", () => {
+      if (!activeTileLayer) return;
+      const startedLoading = activeTileLayer.refreshOnce();
+      tilesDirtyInSaver = false;
+      syncDataSaverUI();
+      if (startedLoading) {
+        setRefreshButtonLoading(true);
+      } else {
+        setRefreshButtonLoading(false);
+        showToast("Dlaždice v tomto výřezu jsou už načtené.");
+      }
+    });
 
     const tracksLayer = L.featureGroup().addTo(map);
     const plannedLayer = L.featureGroup().addTo(map);
@@ -1174,6 +1522,9 @@
       });
       if (id === "panel-stats" && openedNow) {
         renderStatsPanel();
+      }
+      if (id === "panel-tracks" && openedNow) {
+        requestAnimationFrame(refreshTruncatedIndicators);
       }
       if (openedNow && window.innerWidth <= 768) {
         setMenuOpen(false);
@@ -1268,14 +1619,122 @@
     }
 
     function syncLayerOrder() {
-      if (tracksVisible && map.hasLayer(tracksLayer)) tracksLayer.bringToFront();
       if (plannedVisible && map.hasLayer(plannedLayer)) plannedLayer.bringToFront();
       if (measureMode && map.hasLayer(measureLayer)) {
         measureLineBg.bringToFront();
         measureLineFg.bringToFront();
       }
       if (gpsCircle && map.hasLayer(gpsCircle)) gpsCircle.bringToFront();
-      if (gpsMarker && map.hasLayer(gpsMarker)) gpsMarker.bringToFront();
+    }
+
+    // =========================================================================
+    // INTERAKTIVITA TRAS (Nakliknutí a najetí myší na mapě)
+    // =========================================================================
+    function areRoutesInteractive() {
+      return !editMode && !measureMode && !poiMode;
+    }
+
+    function buildRouteTooltipHtml(kind, route) {
+      const icon = kind === "planned" ? "🧭" : "〰️";
+      const distStr = route.distanceMeters > 0 ? ` • ${formatDistance(route.distanceMeters)}` : "";
+      return `${icon} ${escapeHtml(route.name)}${distStr}`;
+    }
+
+    function buildRoutePopupHtml(kind, route) {
+      const isPlanned = kind === "planned";
+      const badgeText = isPlanned ? "Naplánovaná trasa" : "Projitá trasa";
+      const badgeClass = isPlanned ? "planned" : "walked";
+      const distStr = route.distanceMeters > 0 ? formatDistance(route.distanceMeters) : "0 m";
+      const walkInfo = isPlanned && route.distanceMeters > 0
+        ? ` • ${formatWalkTime(route.distanceMeters)}`
+        : "";
+      const dateStr = route.created_at
+        ? new Date(route.created_at).toLocaleDateString("cs-CZ")
+        : "";
+      const editPlanBtn = isPlanned
+        ? `<button type="button" class="route-popup-btn" onclick="loadPlanIntoMeasure(${route.id})">📏 Načíst do měření</button>`
+        : "";
+
+      return `
+        <div class="route-popup-badge ${badgeClass}">${badgeText}</div>
+        <div class="poi-popup-title">${escapeHtml(route.name)}</div>
+        <div class="route-popup-meta">Délka: <strong>${distStr}</strong>${walkInfo}</div>
+        ${dateStr ? `<div class="route-popup-date">Uloženo: ${dateStr}</div>` : ""}
+        ${editPlanBtn}
+      `;
+    }
+
+    function refreshRouteLabels(kind, route) {
+      const tooltipHtml = buildRouteTooltipHtml(kind, route);
+      const popupHtml = buildRoutePopupHtml(kind, route);
+      route.layer.eachLayer(sub => {
+        if (sub.getTooltip()) sub.setTooltipContent(tooltipHtml);
+        if (sub.getPopup()) sub.setPopupContent(popupHtml);
+      });
+    }
+
+    function createInteractiveRouteLayer(kind, route) {
+      const normalStyle = kind === "planned" ? PLANNED_STYLE_NORMAL : TRACK_STYLE_NORMAL;
+      const hoverStyle = kind === "planned" ? PLANNED_STYLE_HOVER : TRACK_STYLE_HOVER;
+      const interactiveNow = areRoutesInteractive();
+
+      const layer = L.geoJSON(route.geojson, {
+        pane: "routePane",
+        renderer: routeRenderer,
+        interactive: interactiveNow,
+        style: () => normalStyle,
+        onEachFeature: (_feature, sublayer) => {
+          sublayer.bindTooltip(buildRouteTooltipHtml(kind, route), {
+            sticky: true,
+            direction: "top",
+            offset: [0, -10],
+            opacity: 0.96,
+            className: "poi-tooltip"
+          });
+
+          sublayer.bindPopup(buildRoutePopupHtml(kind, route), { maxWidth: 250 });
+
+          sublayer.on("mouseover", () => {
+            if (!areRoutesInteractive() || route.isFocusedHighlight) return;
+            layer.setStyle(hoverStyle);
+          });
+
+          sublayer.on("mouseout", () => {
+            if (route.isFocusedHighlight) return;
+            layer.setStyle(normalStyle);
+          });
+
+          sublayer.on("click", (e) => {
+            if (!areRoutesInteractive()) return;
+            if (e.originalEvent) e.originalEvent._handledByRoute = true;
+            L.DomEvent.stopPropagation(e);
+            sublayer.openPopup(e.latlng);
+          });
+        }
+      });
+
+      return layer;
+    }
+
+    function syncRouteInteractivity() {
+      const allow = areRoutesInteractive();
+      const applyToMap = (collection, normalStyle) => {
+        collection.forEach(route => {
+          route.layer.eachLayer(sub => {
+            sub.options.interactive = allow;
+            if (!allow) {
+              sub.closeTooltip();
+              sub.closePopup();
+            }
+          });
+          if (!allow && !route.isFocusedHighlight) {
+            route.layer.setStyle(normalStyle);
+          }
+        });
+      };
+
+      applyToMap(tracksById, TRACK_STYLE_NORMAL);
+      applyToMap(plannedById, PLANNED_STYLE_NORMAL);
     }
 
     // =========================================================================
@@ -1352,7 +1811,6 @@
         return { newIds, totalCount };
       }
 
-      // Celkový bounding box trasy pro rychlé vyřazení vzdálených hexů
       let rMinLng = Infinity, rMaxLng = -Infinity, rMinLat = Infinity, rMaxLat = -Infinity;
       const segs = [];
       for (let i = 0; i < n - 1; i++) {
@@ -1401,7 +1859,6 @@
 
       if (!hexLayer || fogMode === "clean") return;
 
-      // Překreslíme jen hexy, které vstoupily do zvýraznění nebo z něj vystoupily
       prevIds.forEach(id => {
         if (!nextNewIds.has(id)) {
           const layer = hexLayersById.get(id);
@@ -1484,11 +1941,13 @@
         });
 
         hexLayer = L.geoJSON(geojson, {
+          pane: "hexPane",
+          renderer: hexRenderer,
           style: (feature) => getHexStyle(feature.properties.h3_index),
           onEachFeature: (feature, layer) => {
             const id = feature.properties.h3_index;
             hexLayersById.set(id, layer);
-            layer.on("click", () => handleHexClick(id, layer));
+            layer.on("click", (e) => handleHexClick(id, layer, e));
           }
         }).addTo(map);
 
@@ -1521,7 +1980,8 @@
       if (measureMode) updateMeasureLineAndStats();
     }
 
-    async function handleHexClick(h3Index, layer) {
+    async function handleHexClick(h3Index, layer, e) {
+      if (e?.originalEvent?._handledByRoute) return;
       if (measureMode || poiMode) return;
       if (!currentUser) {
         showToast("Pro úpravy se nejdřív přihlaste (🔒).");
@@ -1583,7 +2043,6 @@
       const exploredCount = exploredSet.size;
       const totalPct = totalHexes > 0 ? (exploredCount / totalHexes) * 100 : 0;
 
-      // 1. Rozpad podle rozlišení mřížky (res 10, 9, 8...)
       const byRes = new Map();
       hexMetaById.forEach((meta, id) => {
         const r = meta.res;
@@ -1594,7 +2053,6 @@
       });
       const resKeys = Array.from(byRes.keys()).sort((a, b) => b - a);
 
-      // 2. Procházky a kilometry
       let walkedMeters = 0;
       let longestTrack = null;
       tracksById.forEach(tr => {
@@ -1609,7 +2067,6 @@
       let plannedMeters = 0;
       plannedById.forEach(p => { plannedMeters += p.distanceMeters || 0; });
 
-      // 3. Časová aktivita (7 dní, 30 dní, měsíční sloupcový graf)
       const now = new Date();
       const ms7d = 7 * 24 * 60 * 60 * 1000;
       const ms30d = 30 * 24 * 60 * 60 * 1000;
@@ -1630,7 +2087,6 @@
         monthCounts.set(ym, (monthCounts.get(ym) || 0) + 1);
       });
 
-      // Posledních 6 kalendářních měsíců (vždy včetně aktuálního)
       const currentYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
       const monthsWindow = [];
       for (let i = 5; i >= 0; i--) {
@@ -1753,7 +2209,6 @@
           hexStates = hexRes.data || [];
           tracksData = tracksRes.data || [];
         } else {
-          // Záložní export z lokální paměti při výpadku spojení
           source = "local_cache";
           exploredSet.forEach(id => {
             hexStates.push({
@@ -1958,6 +2413,7 @@
       poiMode = true;
       editingPoiId = existingPoi ? existingPoi.id : null;
       document.getElementById("map").classList.add("placing-poi");
+      syncRouteInteractivity();
 
       document.getElementById("poi-form-title").textContent = existingPoi
         ? "Upravit špendlík"
@@ -2009,6 +2465,7 @@
       document.getElementById("map").classList.remove("placing-poi");
       document.getElementById("panel-poi-form").classList.remove("open");
       cleanupDraftPoi(true);
+      syncRouteInteractivity();
       updateMenuButtonLabel();
       if (!silent) {
         // mapa zůstává volná
@@ -2092,6 +2549,7 @@
       document.getElementById("map").classList.remove("placing-poi");
       document.getElementById("panel-poi-form").classList.remove("open");
       cleanupDraftPoi(false);
+      syncRouteInteractivity();
       updateMenuButtonLabel();
 
       await loadTracksFromCloud();
@@ -2189,12 +2647,16 @@
     const measurePoints = [];
     const measureLayer = L.layerGroup();
     const measureLineBg = L.polyline([], {
+      pane: "measurePane",
+      renderer: measureRenderer,
       color: "#ffffff",
       weight: 6,
       opacity: 0.9,
       interactive: false
     }).addTo(measureLayer);
     const measureLineFg = L.polyline([], {
+      pane: "measurePane",
+      renderer: measureRenderer,
       color: "#111827",
       weight: 3,
       opacity: 0.95,
@@ -2248,7 +2710,6 @@
       document.getElementById("measure-meta").textContent =
         measurePoints.length >= 2 ? `${formatWalkTime(totalMeters)} • ${countLabel}` : countLabel;
 
-      // Výpočet a živé zvýraznění nových neprojitých hexů
       const { newIds, totalCount } = computeMeasureIntersectedHexes();
       applyMeasureHexHighlights(newIds);
 
@@ -2274,7 +2735,6 @@
         cumDist.push(cumDist[i - 1] + map.distance(measurePoints[i - 1], measurePoints[i]));
       }
 
-      // 1. Hlavní body (přetahovatelné, kliknutím smazatelné)
       measurePoints.forEach((latlng, idx) => {
         let dotClass = "measure-dot";
         if (idx === 0) dotClass += " start";
@@ -2319,7 +2779,6 @@
         });
       });
 
-      // 2. Mezibody v půlce každého úseku (tažením nebo kliknutím vloží nový bod)
       for (let i = 0; i < measurePoints.length - 1; i++) {
         const p1 = measurePoints[i];
         const p2 = measurePoints[i + 1];
@@ -2405,6 +2864,7 @@
         if (map.hasLayer(measureLayer)) map.removeLayer(measureLayer);
         applyMeasureHexHighlights(new Set());
       }
+      syncRouteInteractivity();
       updateMenuButtonLabel();
     }
 
@@ -2544,6 +3004,66 @@ ${ptsXml}
     // =========================================================================
     // SPRÁVA PROJITÝCH TRAS, PLÁNŮ A ŠPENDLÍKŮ
     // =========================================================================
+    function syncFullNamesUI() {
+      const showAll = !!styleConfig.expandRouteNames;
+      document.getElementById("panel-tracks").classList.toggle("show-full-names", showAll);
+      const btn = document.getElementById("btn-full-names");
+      btn.classList.toggle("active", showAll);
+      btn.textContent = showAll ? "✓ Celé názvy" : "Celé názvy";
+    }
+
+    function refreshTruncatedIndicators() {
+      const panel = document.getElementById("panel-tracks");
+      if (!panel.classList.contains("open") || styleConfig.expandRouteNames) return;
+
+      panel.querySelectorAll(".track-item").forEach(item => {
+        const btn = item.querySelector(".expand-name-btn");
+        if (!btn) return;
+        const isExpanded = item.classList.contains("expanded");
+        if (isExpanded) {
+          btn.classList.add("visible");
+          btn.textContent = "▴";
+          btn.title = "Sbalit název";
+          return;
+        }
+        const nameEl = item.querySelector(".track-name");
+        const dateEl = item.querySelector(".track-date");
+        const clipped =
+          (nameEl && nameEl.scrollWidth > nameEl.clientWidth + 1) ||
+          (dateEl && dateEl.scrollWidth > dateEl.clientWidth + 1);
+        btn.classList.toggle("visible", !!clipped);
+        btn.textContent = "▾";
+        btn.title = "Zobrazit celý název";
+      });
+    }
+
+    window.toggleItemExpand = (key, event) => {
+      if (event) event.stopPropagation();
+      if (expandedListItems.has(key)) expandedListItems.delete(key);
+      else expandedListItems.add(key);
+
+      const item = document.querySelector(`.track-item[data-item-key="${key}"]`);
+      if (item) {
+        item.classList.toggle("expanded", expandedListItems.has(key));
+        refreshTruncatedIndicators();
+      }
+    };
+
+    document.getElementById("btn-full-names").addEventListener("click", () => {
+      styleConfig.expandRouteNames = !styleConfig.expandRouteNames;
+      localStorage.setItem("brno_hex_style", JSON.stringify(styleConfig));
+      syncFullNamesUI();
+      if (!styleConfig.expandRouteNames) {
+        requestAnimationFrame(refreshTruncatedIndicators);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (document.getElementById("panel-tracks").classList.contains("open")) {
+        refreshTruncatedIndicators();
+      }
+    });
+
     window.switchTracksTab = (tab) => {
       activeTracksTab = tab;
       document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -2552,6 +3072,7 @@ ${ptsXml}
       document.getElementById("tab-pane-walked").style.display = tab === "walked" ? "block" : "none";
       document.getElementById("tab-pane-planned").style.display = tab === "planned" ? "block" : "none";
       document.getElementById("tab-pane-pois").style.display = tab === "pois" ? "block" : "none";
+      requestAnimationFrame(refreshTruncatedIndicators);
     };
 
     function updateRouteCounters() {
@@ -2600,13 +3121,17 @@ ${ptsXml}
             `
             : "";
 
+          const itemKey = `walked:${track.id}`;
+          const expClass = expandedListItems.has(itemKey) ? " expanded" : "";
+
           itemsHtml.push(`
-            <div class="track-item">
+            <div class="track-item${expClass}" data-item-key="${itemKey}">
               <input type="checkbox" ${checked} onchange="toggleSingleRoute('walked', ${track.id}, this.checked)" title="Zobrazit/skrýt tuto trasu" />
-              <div class="track-info" onclick="focusRoute('walked', ${track.id})" title="Zaměřit trasu na mapě">
+              <div class="track-info" onclick="focusRoute('walked', ${track.id})" title="${safeName} — kliknutím zaměříte na mapě">
                 <div class="track-name">${safeName}</div>
                 <div class="track-date">${distStr}${dateStr}</div>
               </div>
+              <button type="button" class="expand-name-btn" onclick="toggleItemExpand('${itemKey}', event)" title="Zobrazit celý název">▾</button>
               ${adminButtons}
             </div>
           `);
@@ -2627,6 +3152,8 @@ ${ptsXml}
           const dateStr = plan.created_at ? new Date(plan.created_at).toLocaleDateString("cs-CZ") : "";
           const distStr = plan.distanceMeters > 0 ? `${formatDistance(plan.distanceMeters)} • ` : "";
           const safeName = escapeHtml(plan.name);
+          const itemKey = `planned:${plan.id}`;
+          const expClass = expandedListItems.has(itemKey) ? " expanded" : "";
 
           const adminButtons = currentUser
             ? `
@@ -2636,12 +3163,13 @@ ${ptsXml}
             : "";
 
           itemsHtml.push(`
-            <div class="track-item planned-item">
+            <div class="track-item planned-item${expClass}" data-item-key="${itemKey}">
               <input type="checkbox" ${checked} onchange="toggleSingleRoute('planned', ${plan.id}, this.checked)" title="Zobrazit/skrýt tento plán" />
-              <div class="track-info" onclick="focusRoute('planned', ${plan.id})" title="Zaměřit plán na mapě">
+              <div class="track-info" onclick="focusRoute('planned', ${plan.id})" title="${safeName} — kliknutím zaměříte na mapě">
                 <div class="track-name">${safeName}</div>
                 <div class="track-date">${distStr}${dateStr}</div>
               </div>
+              <button type="button" class="expand-name-btn" onclick="toggleItemExpand('${itemKey}', event)" title="Zobrazit celý název">▾</button>
               <div class="track-actions">
                 <button class="icon-btn" title="Načíst do měření (úprava / GPX)" onclick="loadPlanIntoMeasure(${plan.id})">📏</button>
                 ${adminButtons}
@@ -2667,6 +3195,8 @@ ${ptsXml}
           const subLine = poi.note
             ? escapeHtml(poi.note)
             : (poi.created_at ? new Date(poi.created_at).toLocaleDateString("cs-CZ") : "");
+          const itemKey = `poi:${poi.id}`;
+          const expClass = expandedListItems.has(itemKey) ? " expanded" : "";
 
           const adminButtons = currentUser
             ? `
@@ -2678,19 +3208,22 @@ ${ptsXml}
             : "";
 
           itemsHtml.push(`
-            <div class="track-item poi-item" style="border-left-color:${safeColor}">
+            <div class="track-item poi-item${expClass}" data-item-key="${itemKey}" style="border-left-color:${safeColor}">
               <input type="checkbox" ${checked} onchange="toggleSinglePoi(${poi.id}, this.checked)" title="Zobrazit/skrýt tento špendlík" />
               <span class="poi-color-dot" style="background:${safeColor}"></span>
-              <div class="track-info" onclick="focusPoi(${poi.id})" title="Zaměřit špendlík na mapě">
+              <div class="track-info" onclick="focusPoi(${poi.id})" title="${safeName} — kliknutím zaměříte na mapě">
                 <div class="track-name">${safeName}</div>
                 <div class="track-date">${subLine}</div>
               </div>
+              <button type="button" class="expand-name-btn" onclick="toggleItemExpand('${itemKey}', event)" title="Zobrazit celý název">▾</button>
               ${adminButtons}
             </div>
           `);
         });
         poiContainer.innerHTML = itemsHtml.join("");
       }
+
+      requestAnimationFrame(refreshTruncatedIndicators);
     }
 
     async function loadTracksFromCloud() {
@@ -2736,38 +3269,34 @@ ${ptsXml}
             poi.marker.addTo(poisLayer);
           }
         } else if (kind === "planned") {
-          const distanceMeters = calcGeoJsonDistanceMeters(row.geojson);
-          const layer = L.geoJSON(row.geojson, {
-            interactive: false,
-            style: PLANNED_STYLE_NORMAL
-          });
-          plannedById.set(row.id, {
+          const route = {
             id: row.id,
             name: row.name,
             created_at: row.created_at,
             geojson: row.geojson,
-            distanceMeters,
-            layer
-          });
+            distanceMeters: calcGeoJsonDistanceMeters(row.geojson),
+            isFocusedHighlight: false,
+            layer: null
+          };
+          route.layer = createInteractiveRouteLayer("planned", route);
+          plannedById.set(row.id, route);
           if (!hiddenPlannedIds.has(row.id)) {
-            layer.addTo(plannedLayer);
+            route.layer.addTo(plannedLayer);
           }
         } else {
-          const distanceMeters = calcGeoJsonDistanceMeters(row.geojson);
-          const layer = L.geoJSON(row.geojson, {
-            interactive: false,
-            style: TRACK_STYLE_NORMAL
-          });
-          tracksById.set(row.id, {
+          const route = {
             id: row.id,
             name: row.name,
             created_at: row.created_at,
             geojson: row.geojson,
-            distanceMeters,
-            layer
-          });
+            distanceMeters: calcGeoJsonDistanceMeters(row.geojson),
+            isFocusedHighlight: false,
+            layer: null
+          };
+          route.layer = createInteractiveRouteLayer("walked", route);
+          tracksById.set(row.id, route);
           if (!hiddenTrackIds.has(row.id)) {
-            layer.addTo(tracksLayer);
+            route.layer.addTo(tracksLayer);
           }
         }
       });
@@ -2778,6 +3307,7 @@ ${ptsXml}
 
       renderTracksList();
       updateStats();
+      syncRouteInteractivity();
       syncLayerOrder();
     }
 
@@ -2878,10 +3408,14 @@ ${ptsXml}
         map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
       }
 
+      route.isFocusedHighlight = true;
       route.layer.setStyle(highlightStyle);
       route.layer.bringToFront();
       setTimeout(() => {
-        if (mapById.has(id)) route.layer.setStyle(normalStyle);
+        if (mapById.has(id)) {
+          route.isFocusedHighlight = false;
+          route.layer.setStyle(normalStyle);
+        }
       }, 1600);
     };
 
@@ -2931,6 +3465,7 @@ ${ptsXml}
       }
 
       route.name = newName;
+      refreshRouteLabels(kind, route);
       renderTracksList();
       if (editingPlanId === id) updateMeasureTitle();
       showToast("Přejmenováno.");
@@ -3093,6 +3628,7 @@ ${ptsXml}
       if (editMode && poiMode) closePoiForm(true);
       e.currentTarget.textContent = editMode ? "✏️ Úpravy: ZAP" : "✏️ Úpravy: VYP";
       e.currentTarget.classList.toggle("edit-on", editMode);
+      syncRouteInteractivity();
       updateMenuButtonLabel();
       showToast(editMode ? "Klikáním na hexy měníte jejich stav." : "Úpravy uzamčeny proti nechtěnému kliknutí.");
     });
@@ -3101,6 +3637,135 @@ ${ptsXml}
     let gpsMarker = null;
     let gpsCircle = null;
     let gpsCenteredOnce = false;
+
+    // Kompas / směr pohledu u GPS polohy
+    let compassListenersAttached = false;
+    let hasAbsoluteCompass = false;
+    let lastCompassUpdateMs = 0;
+    let gpsHeadingSmooth = null;
+
+    function createGpsPositionIcon() {
+      const htmlIcon = `
+        <div class="gps-pos-root">
+          <div class="gps-cone-rotator" id="gps-cone-rotator">
+            <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true">
+              <defs>
+                <radialGradient id="gpsConeGrad" cx="50%" cy="50%" r="46%" fx="50%" fy="50%">
+                  <stop offset="12%" stop-color="#2563eb" stop-opacity="0.58" />
+                  <stop offset="65%" stop-color="#3b82f6" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <path d="M52,52 L26.3,13.9 A46,46 0 0,1 77.7,13.9 Z" fill="url(#gpsConeGrad)" />
+            </svg>
+          </div>
+          <div class="gps-dot-core"></div>
+        </div>`;
+
+      return L.divIcon({
+        className: "gps-pos-icon",
+        html: htmlIcon,
+        iconSize: [104, 104],
+        iconAnchor: [52, 52]
+      });
+    }
+
+    function getScreenOrientationAngle() {
+      if (screen.orientation && typeof screen.orientation.angle === "number") {
+        return screen.orientation.angle;
+      }
+      if (typeof window.orientation === "number") {
+        return window.orientation;
+      }
+      return 0;
+    }
+
+    function applyGpsConeTransform() {
+      const rotator = document.getElementById("gps-cone-rotator");
+      if (!rotator) return;
+      if (gpsHeadingSmooth === null) {
+        rotator.classList.remove("visible");
+        return;
+      }
+      rotator.style.transform = `rotate(${gpsHeadingSmooth.toFixed(1)}deg)`;
+      rotator.classList.add("visible");
+    }
+
+    function updateGpsHeading(rawHeadingDeg) {
+      if (typeof rawHeadingDeg !== "number" || isNaN(rawHeadingDeg)) return;
+      const target = ((rawHeadingDeg % 360) + 360) % 360;
+
+      if (gpsHeadingSmooth === null) {
+        gpsHeadingSmooth = target;
+      } else {
+        const currentMod = ((gpsHeadingSmooth % 360) + 360) % 360;
+        const delta = ((target - currentMod + 540) % 360) - 180;
+        gpsHeadingSmooth += delta * 0.35;
+      }
+      applyGpsConeTransform();
+    }
+
+    function handleDeviceOrientationAbsolute(e) {
+      if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+        hasAbsoluteCompass = true;
+        lastCompassUpdateMs = Date.now();
+        updateGpsHeading(e.webkitCompassHeading);
+        return;
+      }
+      if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+        hasAbsoluteCompass = true;
+        lastCompassUpdateMs = Date.now();
+        const heading = (360 - e.alpha + getScreenOrientationAngle()) % 360;
+        updateGpsHeading(heading);
+      }
+    }
+
+    function handleDeviceOrientation(e) {
+      if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+        lastCompassUpdateMs = Date.now();
+        updateGpsHeading(e.webkitCompassHeading);
+        return;
+      }
+      if (!hasAbsoluteCompass && e.absolute === true && typeof e.alpha === "number" && !isNaN(e.alpha)) {
+        lastCompassUpdateMs = Date.now();
+        const heading = (360 - e.alpha + getScreenOrientationAngle()) % 360;
+        updateGpsHeading(heading);
+      }
+    }
+
+    function attachCompassListeners() {
+      if (compassListenersAttached) return;
+      window.addEventListener("deviceorientationabsolute", handleDeviceOrientationAbsolute, true);
+      window.addEventListener("deviceorientation", handleDeviceOrientation, true);
+      compassListenersAttached = true;
+    }
+
+    function startCompass() {
+      if (typeof DeviceOrientationEvent === "undefined") return;
+      if (typeof DeviceOrientationEvent.requestPermission === "function") {
+        // iOS Safari vyžaduje volání přímo v reakci na kliknutí uživatele
+        DeviceOrientationEvent.requestPermission()
+          .then(state => {
+            if (state === "granted") {
+              attachCompassListeners();
+            }
+          })
+          .catch(err => console.warn("Kompas nepovolen:", err));
+      } else {
+        attachCompassListeners();
+      }
+    }
+
+    function stopCompass() {
+      if (compassListenersAttached) {
+        window.removeEventListener("deviceorientationabsolute", handleDeviceOrientationAbsolute, true);
+        window.removeEventListener("deviceorientation", handleDeviceOrientation, true);
+        compassListenersAttached = false;
+      }
+      hasAbsoluteCompass = false;
+      lastCompassUpdateMs = 0;
+      gpsHeadingSmooth = null;
+    }
 
     document.getElementById("btn-gps").addEventListener("click", (e) => {
       const btn = e.currentTarget;
@@ -3113,6 +3778,7 @@ ${ptsXml}
         navigator.geolocation.clearWatch(gpsWatchId);
         gpsWatchId = null;
         gpsCenteredOnce = false;
+        stopCompass();
         if (gpsMarker) map.removeLayer(gpsMarker);
         if (gpsCircle) map.removeLayer(gpsCircle);
         gpsMarker = gpsCircle = null;
@@ -3123,14 +3789,17 @@ ${ptsXml}
 
       btn.classList.add("active");
       showToast("Zjišťuji GPS polohu...");
+      startCompass();
 
       gpsWatchId = navigator.geolocation.watchPosition(
         (pos) => {
-          const { latitude, longitude, accuracy } = pos.coords;
+          const { latitude, longitude, accuracy, heading, speed } = pos.coords;
           const latlng = [latitude, longitude];
 
           if (!gpsMarker) {
             gpsCircle = L.circle(latlng, {
+              pane: "gpsPane",
+              renderer: gpsRenderer,
               radius: accuracy,
               color: "#2563eb",
               weight: 1,
@@ -3139,17 +3808,28 @@ ${ptsXml}
               interactive: false
             }).addTo(map);
 
-            gpsMarker = L.circleMarker(latlng, {
-              radius: 7,
-              color: "#ffffff",
-              weight: 2.5,
-              fillColor: "#2563eb",
-              fillOpacity: 1,
-              interactive: false
+            gpsMarker = L.marker(latlng, {
+              pane: "gpsPane",
+              icon: createGpsPositionIcon(),
+              interactive: false,
+              keyboard: false,
+              zIndexOffset: 1000
             }).addTo(map);
           } else {
             gpsMarker.setLatLng(latlng);
             gpsCircle.setLatLng(latlng).setRadius(accuracy);
+          }
+
+          // Záložní směr z pohybu GPS, pokud zařízení neposkytuje magnetometr
+          if (
+            typeof heading === "number" &&
+            !isNaN(heading) &&
+            (speed === null || speed >= 0.4) &&
+            Date.now() - lastCompassUpdateMs > 3000
+          ) {
+            updateGpsHeading(heading);
+          } else {
+            applyGpsConeTransform();
           }
 
           syncLayerOrder();
@@ -3163,6 +3843,7 @@ ${ptsXml}
           console.error(err);
           showToast("GPS nedostupné (povolte polohu a otevřete web přes HTTPS).");
           btn.classList.remove("active");
+          stopCompass();
           gpsWatchId = null;
         },
         { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
@@ -3197,11 +3878,15 @@ ${ptsXml}
 
     function updateStyleConfig(partial) {
       const baseMapChanged = partial.baseMap && partial.baseMap !== styleConfig.baseMap;
+      const speedChanged = partial.walkSpeedKmh !== undefined && partial.walkSpeedKmh !== styleConfig.walkSpeedKmh;
       Object.assign(styleConfig, partial);
       localStorage.setItem("brno_hex_style", JSON.stringify(styleConfig));
       syncOptionInputs();
       if (baseMapChanged) {
         applyBaseMap(styleConfig.baseMap);
+      }
+      if (speedChanged) {
+        plannedById.forEach(plan => refreshRouteLabels("planned", plan));
       }
       refreshAllHexStyles();
       if (measureMode && measurePoints.length > 0) {
@@ -3257,6 +3942,7 @@ ${ptsXml}
         status.textContent = "Režim prohlížení";
       }
 
+      syncRouteInteractivity();
       updateMenuButtonLabel();
       renderTracksList();
     }
@@ -3288,6 +3974,8 @@ ${ptsXml}
 
     setMenuOpen(menuOpen);
     syncOptionInputs();
+    syncDataSaverUI();
+    syncFullNamesUI();
     sb.auth.getSession().then(({ data }) => applyAuthUI(data.session?.user || null));
     initData();
   </script>
