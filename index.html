@@ -28,6 +28,23 @@
     #map.measuring,
     #map.placing-poi { cursor: crosshair; }
 
+    /* Průchozí vrstvy: nesmí nikdy zachytávat kliky nad hexy a trasami */
+    .brno-passthrough-pane,
+    .brno-passthrough-pane * {
+      pointer-events: none !important;
+    }
+    .brno-route-pane {
+      pointer-events: none;
+    }
+    .brno-route-pane .leaflet-interactive {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    #map.routes-passthrough .brno-route-pane,
+    #map.routes-passthrough .brno-route-pane * {
+      pointer-events: none !important;
+    }
+
     /* Levý horní sloupec: statistika + tlačítko Refresh ve spořiči dat */
     .top-left-stack {
       position: fixed;
@@ -1342,17 +1359,26 @@
       zoom: 13
     });
 
-    // Oddělené vrstvy: hexy přesný klik (tolerance 0), trasy pohodlný tap prstem (tolerance 10)
-    map.createPane("hexPane").style.zIndex = 410;
-    map.createPane("routePane").style.zIndex = 430;
-    map.createPane("measurePane").style.zIndex = 450;
-    map.createPane("gpsPane").style.zIndex = 470;
+    // Oddělené vrstvy: hexy na rychlém Canvasu vespod, horní vrstvy na průchozím SVG
+    const hexPane = map.createPane("hexPane");
+    hexPane.style.zIndex = 410;
 
-    // routeRenderer přidáme na mapu jako první, aby při běžném prohlížení dostal klik na trasu před hexem pod ní
-    const routeRenderer = L.canvas({ pane: "routePane", padding: 0.5, tolerance: 10 }).addTo(map);
+    const routePane = map.createPane("routePane");
+    routePane.style.zIndex = 430;
+    routePane.classList.add("brno-route-pane");
+
+    const measurePane = map.createPane("measurePane");
+    measurePane.style.zIndex = 450;
+    measurePane.classList.add("brno-passthrough-pane");
+
+    const gpsPane = map.createPane("gpsPane");
+    gpsPane.style.zIndex = 470;
+    gpsPane.classList.add("brno-passthrough-pane");
+
     const hexRenderer = L.canvas({ pane: "hexPane", padding: 0.5, tolerance: 0 }).addTo(map);
-    const measureRenderer = L.canvas({ pane: "measurePane", padding: 0.5, tolerance: 0 }).addTo(map);
-    const gpsRenderer = L.canvas({ pane: "gpsPane", padding: 0.5, tolerance: 0 }).addTo(map);
+    const routeRenderer = L.svg({ pane: "routePane", padding: 0.5 }).addTo(map);
+    const measureRenderer = L.svg({ pane: "measurePane", padding: 0.5 }).addTo(map);
+    const gpsRenderer = L.svg({ pane: "gpsPane", padding: 0.5 }).addTo(map);
 
     function setRefreshButtonLoading(loading) {
       const btn = document.getElementById("btn-tile-refresh");
@@ -1667,7 +1693,8 @@
     function refreshRouteLabels(kind, route) {
       const tooltipHtml = buildRouteTooltipHtml(kind, route);
       const popupHtml = buildRoutePopupHtml(kind, route);
-      route.layer.eachLayer(sub => {
+      if (!route.hitLayer) return;
+      route.hitLayer.eachLayer(sub => {
         if (sub.getTooltip()) sub.setTooltipContent(tooltipHtml);
         if (sub.getPopup()) sub.setPopupContent(popupHtml);
       });
@@ -1676,13 +1703,26 @@
     function createInteractiveRouteLayer(kind, route) {
       const normalStyle = kind === "planned" ? PLANNED_STYLE_NORMAL : TRACK_STYLE_NORMAL;
       const hoverStyle = kind === "planned" ? PLANNED_STYLE_HOVER : TRACK_STYLE_HOVER;
-      const interactiveNow = areRoutesInteractive();
 
-      const layer = L.geoJSON(route.geojson, {
+      // Viditelná čára (neblokuje kliky)
+      const visualLayer = L.geoJSON(route.geojson, {
         pane: "routePane",
         renderer: routeRenderer,
-        interactive: interactiveNow,
-        style: () => normalStyle,
+        interactive: false,
+        style: () => normalStyle
+      });
+
+      // Neviditelná 18px dotyková zóna nad čarou pro pohodlné kliknutí myší i prstem
+      const hitLayer = L.geoJSON(route.geojson, {
+        pane: "routePane",
+        renderer: routeRenderer,
+        interactive: true,
+        style: () => ({
+          color: "#000000",
+          weight: 18,
+          opacity: 0.001,
+          fill: false
+        }),
         onEachFeature: (_feature, sublayer) => {
           sublayer.bindTooltip(buildRouteTooltipHtml(kind, route), {
             sticky: true,
@@ -1696,12 +1736,17 @@
 
           sublayer.on("mouseover", () => {
             if (!areRoutesInteractive() || route.isFocusedHighlight) return;
-            layer.setStyle(hoverStyle);
+            visualLayer.setStyle(hoverStyle);
           });
 
           sublayer.on("mouseout", () => {
             if (route.isFocusedHighlight) return;
-            layer.setStyle(normalStyle);
+            visualLayer.setStyle(normalStyle);
+          });
+
+          sublayer.on("popupclose", () => {
+            if (route.isFocusedHighlight) return;
+            visualLayer.setStyle(normalStyle);
           });
 
           sublayer.on("click", (e) => {
@@ -1713,22 +1758,27 @@
         }
       });
 
-      return layer;
+      route.visualLayer = visualLayer;
+      route.hitLayer = hitLayer;
+      return L.featureGroup([visualLayer, hitLayer]);
     }
 
     function syncRouteInteractivity() {
       const allow = areRoutesInteractive();
+      document.getElementById("map").classList.toggle("routes-passthrough", !allow);
+
       const applyToMap = (collection, normalStyle) => {
         collection.forEach(route => {
-          route.layer.eachLayer(sub => {
-            sub.options.interactive = allow;
-            if (!allow) {
-              sub.closeTooltip();
-              sub.closePopup();
+          if (!allow) {
+            if (route.hitLayer) {
+              route.hitLayer.eachLayer(sub => {
+                sub.closeTooltip();
+                sub.closePopup();
+              });
             }
-          });
-          if (!allow && !route.isFocusedHighlight) {
-            route.layer.setStyle(normalStyle);
+            if (!route.isFocusedHighlight && route.visualLayer) {
+              route.visualLayer.setStyle(normalStyle);
+            }
           }
         });
       };
@@ -3409,12 +3459,12 @@ ${ptsXml}
       }
 
       route.isFocusedHighlight = true;
-      route.layer.setStyle(highlightStyle);
+      if (route.visualLayer) route.visualLayer.setStyle(highlightStyle);
       route.layer.bringToFront();
       setTimeout(() => {
         if (mapById.has(id)) {
           route.isFocusedHighlight = false;
-          route.layer.setStyle(normalStyle);
+          if (route.visualLayer) route.visualLayer.setStyle(normalStyle);
         }
       }, 1600);
     };
